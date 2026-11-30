@@ -158,6 +158,12 @@ export default function LoginPage() {
                                 <tbody className="text-slate-800">
                                     {[
                                         {
+                                            role: "SuperAdmin",
+                                            email: "superadmin@demo.campusbaba.com",
+                                            password: "password123",
+                                            color: "text-amber-700",
+                                        },
+                                        {
                                             role: "Admin",
                                             email: "admin@demo.campusbaba.com",
                                             password: "password123",

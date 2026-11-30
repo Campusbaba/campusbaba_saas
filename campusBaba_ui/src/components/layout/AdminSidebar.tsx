@@ -7,8 +7,10 @@ import {
     ShieldCheck, Layers, Library, MessageSquare, Smartphone,
 } from "lucide-react";
 import { useGovernance } from "@/hooks/useGovernance";
+import { useAuth } from "@/hooks/useAuth";
 
 export function AdminSidebar() {
+    const { role } = useAuth();
     const { config } = useGovernance();
     const onlinePaymentsEnabled = config?.featureFlags?.onlinePayments ?? true;
     const batchesEnabled = config?.featureFlags?.coachingBatches ?? true;
@@ -98,5 +100,5 @@ export function AdminSidebar() {
         },
     ];
 
-    return <AppSidebar role="admin" navItems={navItems} />;
+    return <AppSidebar role={role === "superadmin" ? "superadmin" : "admin"} navItems={navItems} />;
 }

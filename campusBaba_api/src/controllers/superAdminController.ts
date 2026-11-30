@@ -8,12 +8,17 @@ import {
   Teacher,
   ClassRoom,
   Employee,
-  User,
 } from "../models";
 import jwt from "jsonwebtoken";
 import { config } from "../config";
 import { container } from "../composition/container";
 import { RlsTenantStore } from "../infrastructure/persistence/postgres/rlsTransaction";
+import {
+  listTenantAdmins,
+  createTenantAdmin,
+  updateTenantAdmin,
+  deleteTenantAdmin,
+} from "./orgAdminHelper";
 
 // Super Admin Login (Fixes P0-7: sets httpOnly Secure SameSite=Lax host-only cookie)
 export const loginSuperAdmin = async (req: Request, res: Response) => {
@@ -109,11 +114,17 @@ export const provisionTenant = async (req: Request, res: Response) => {
       platformStudentShareBdt,
       guardianPortalFree,
       guardianMultiStudentAllowed,
+      superAdminEmail,
+      superAdminPassword,
+      superAdminName,
       adminEmail,
       adminPassword,
     } = req.body;
 
-    if (!name || !subdomain || !adminEmail || !adminPassword) {
+    const primarySuperAdminEmail = superAdminEmail || adminEmail;
+    const primarySuperAdminPassword = superAdminPassword || adminPassword;
+
+    if (!name || !subdomain || !primarySuperAdminEmail || !primarySuperAdminPassword) {
       return res
         .status(400)
         .json({ success: false, message: "Missing required fields" });
@@ -163,47 +174,45 @@ export const provisionTenant = async (req: Request, res: Response) => {
           : plan.guardianMultiStudentAllowed,
     });
 
-    // Seed initial Admin staff & user membership inside the new tenant's PostgreSQL RLS context
+    // Seed initial Organization SuperAdmin (Master) & optional Admin inside the new tenant's PostgreSQL RLS context
     await RlsTenantStore.runWithTenantContext(
       {
         tenantId: normalizedSubdomain,
         tenantSlug: normalizedSubdomain,
       },
       async () => {
-        const newEmployee = await Employee.create({
-          employeeId: `ADM-${Date.now()}`,
-          firstName: "Admin",
-          lastName: "User",
-          email: adminEmail,
-          phone: "+8801700000000",
-          dateOfBirth: new Date("1980-01-01"),
-          gender: "other",
-          address: {
-            street: "123 Main St",
-            city: "Dhaka",
-            state: "Dhaka",
-            zipCode: "1000",
-            country: "Bangladesh",
-          },
-          position: "Principal",
+        const nameParts = String(superAdminName || "Organization Master")
+          .trim()
+          .split(/\s+/);
+        const saFirst = nameParts[0] || "Organization";
+        const saLast = nameParts.slice(1).join(" ") || "Master";
+
+        await createTenantAdmin({
+          firstName: saFirst,
+          lastName: saLast,
+          email: primarySuperAdminEmail,
+          password: primarySuperAdminPassword,
+          role: "superadmin",
+          position: "Organization SuperAdmin",
           department: "Administration",
-          joiningDate: new Date(),
-          salary: 0,
-          status: "active",
-          emergencyContact: {
-            name: "Emergency Contact",
-            relationship: "Other",
-            phone: "+8801700000000",
-          },
         });
 
-        await User.create({
-          email: adminEmail,
-          password: adminPassword,
-          role: "admin",
-          referenceId: newEmployee._id,
-          isActive: true,
-        });
+        if (
+          superAdminEmail &&
+          adminEmail &&
+          adminPassword &&
+          adminEmail.toLowerCase().trim() !== superAdminEmail.toLowerCase().trim()
+        ) {
+          await createTenantAdmin({
+            firstName: "Admin",
+            lastName: "User",
+            email: adminEmail,
+            password: adminPassword,
+            role: "admin",
+            position: "Principal",
+            department: "Administration",
+          });
+        }
       }
     );
 
@@ -270,15 +279,16 @@ export const getTenantDetails = async (req: Request, res: Response) => {
         tenantSlug: tenant.subdomain,
       },
       async () => {
-        const [students, parents, teachers, classRooms, employees] =
+        const [students, parents, teachers, classRooms, employees, admins] =
           await Promise.all([
             Student.find().lean(),
             Parent.find().lean(),
             Teacher.find().lean(),
             ClassRoom.find().lean(),
             Employee.find().lean(),
+            listTenantAdmins(),
           ]);
-        return { students, parents, teachers, classRooms, employees };
+        return { students, parents, teachers, classRooms, employees, admins };
       }
     );
 
@@ -873,5 +883,142 @@ export const deleteGlobalNotice = async (req: Request, res: Response) => {
     res
       .status(500)
       .json({ success: false, message: "Failed to delete notice" });
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Organization SuperAdmin & Admin Management (from Platform RMS Console)
+// ---------------------------------------------------------------------------
+export const createTenantAdminFromRms = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const tenant = await Tenant.findById(id);
+    if (!tenant) {
+      return res.status(404).json({ success: false, message: "Tenant not found" });
+    }
+
+    const created = await RlsTenantStore.runWithTenantContext(
+      { tenantId: tenant.subdomain, tenantSlug: tenant.subdomain },
+      () =>
+        createTenantAdmin({
+          firstName: req.body.firstName,
+          lastName: req.body.lastName,
+          email: req.body.email,
+          password: req.body.password,
+          role: req.body.role === "superadmin" ? "superadmin" : "admin",
+          phone: req.body.phone,
+          position: req.body.position,
+          department: req.body.department,
+          tenantSubdomain: tenant.subdomain,
+          maxAdmins: tenant.maxAdmins ?? 15,
+        })
+    );
+
+    await container.audit.record({
+      tenantId: String(tenant._id),
+      actorUserId: req.superAdmin?.id || null,
+      action: "rms.tenant_admin_created",
+      entityType: "User",
+      entityId: created.id,
+      metadata: { email: created.email, role: created.role, subdomain: tenant.subdomain },
+    });
+
+    res.status(201).json({
+      success: true,
+      message: `${created.role === "superadmin" ? "Organization SuperAdmin" : "Admin"} created successfully`,
+      data: created,
+    });
+  } catch (err: any) {
+    res.status(err.statusCode || 400).json({
+      success: false,
+      message: err.message || "Failed to create organization admin",
+    });
+  }
+};
+
+export const updateTenantAdminFromRms = async (req: Request, res: Response) => {
+  try {
+    const { id, userId } = req.params;
+    const tenant = await Tenant.findById(id);
+    if (!tenant) {
+      return res.status(404).json({ success: false, message: "Tenant not found" });
+    }
+
+    const updated = await RlsTenantStore.runWithTenantContext(
+      { tenantId: tenant.subdomain, tenantSlug: tenant.subdomain },
+      () =>
+        updateTenantAdmin(
+          userId,
+          {
+            email: req.body.email,
+            password: req.body.password,
+            firstName: req.body.firstName,
+            lastName: req.body.lastName,
+            phone: req.body.phone,
+            position: req.body.position,
+            role: req.body.role,
+            isActive: req.body.isActive,
+          },
+          { id: req.superAdmin?.id, isPlatformSuperAdmin: true }
+        )
+    );
+
+    await container.audit.record({
+      tenantId: String(tenant._id),
+      actorUserId: req.superAdmin?.id || null,
+      action: "rms.tenant_admin_updated",
+      entityType: "User",
+      entityId: updated.id,
+      metadata: {
+        email: updated.email,
+        role: updated.role,
+        passwordChanged: Boolean(req.body.password),
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Organization admin credentials updated successfully",
+      data: updated,
+    });
+  } catch (err: any) {
+    res.status(err.statusCode || 400).json({
+      success: false,
+      message: err.message || "Failed to update organization admin",
+    });
+  }
+};
+
+export const deleteTenantAdminFromRms = async (req: Request, res: Response) => {
+  try {
+    const { id, userId } = req.params;
+    const tenant = await Tenant.findById(id);
+    if (!tenant) {
+      return res.status(404).json({ success: false, message: "Tenant not found" });
+    }
+
+    await RlsTenantStore.runWithTenantContext(
+      { tenantId: tenant.subdomain, tenantSlug: tenant.subdomain },
+      () => deleteTenantAdmin(userId, { id: req.superAdmin?.id, isPlatformSuperAdmin: true })
+    );
+
+    await container.audit.record({
+      tenantId: String(tenant._id),
+      actorUserId: req.superAdmin?.id || null,
+      action: "rms.tenant_admin_removed",
+      entityType: "User",
+      entityId: userId,
+      metadata: { subdomain: tenant.subdomain },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Organization admin removed successfully",
+    });
+  } catch (err: any) {
+    res.status(err.statusCode || 400).json({
+      success: false,
+      message: err.message || "Failed to remove organization admin",
+    });
   }
 };

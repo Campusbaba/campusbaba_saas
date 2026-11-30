@@ -2,6 +2,12 @@ import { Request, Response } from "express";
 import { asyncHandler } from "../middlewares/asyncHandler";
 import { AppError } from "../middlewares/errorHandler";
 import { container } from "../composition/container";
+import {
+  listTenantAdmins,
+  createTenantAdmin,
+  updateTenantAdmin,
+  deleteTenantAdmin,
+} from "./orgAdminHelper";
 
 // ---------------------------------------------------------------------------
 // 1. SuperAdmin Platform-Wide Governance & RBAC Control Endpoints
@@ -182,6 +188,146 @@ export const saveTenantProviderCredentials = asyncHandler(
       success: true,
       message: `Encrypted ${capability.toUpperCase()} credentials saved for ${providerCode}`,
       data: result,
+    });
+  }
+);
+
+// ---------------------------------------------------------------------------
+// 3. Organization SuperAdmin (Master) & Admin Management Endpoints
+// ---------------------------------------------------------------------------
+export const getMyTenantAdmins = asyncHandler(
+  async (req: Request, res: Response) => {
+    const admins = await listTenantAdmins();
+    res.status(200).json({
+      success: true,
+      data: {
+        admins,
+        canManageAdmins: req.user?.role === "superadmin",
+      },
+    });
+  }
+);
+
+export const createMyTenantAdmin = asyncHandler(
+  async (req: Request, res: Response) => {
+    if (req.user?.role !== "superadmin") {
+      throw new AppError(
+        403,
+        "Forbidden: Only the Organization SuperAdmin (Master) can create or manage admins"
+      );
+    }
+
+    const tenantId =
+      req.tenant?.subdomain || req.resolvedTenantSlug || req.user?.tenantId;
+
+    const created = await createTenantAdmin({
+      firstName: req.body.firstName,
+      lastName: req.body.lastName,
+      email: req.body.email,
+      password: req.body.password,
+      role: req.body.role === "superadmin" ? "superadmin" : "admin",
+      phone: req.body.phone,
+      position: req.body.position,
+      department: req.body.department,
+      tenantSubdomain: tenantId,
+      maxAdmins: req.tenant?.maxAdmins ?? 15,
+    });
+
+    await container.audit.record({
+      tenantId,
+      actorUserId: req.user.id,
+      action: "org.admin_created",
+      entityType: "User",
+      entityId: created.id,
+      metadata: { email: created.email, role: created.role },
+    });
+
+    res.status(201).json({
+      success: true,
+      message: `${created.role === "superadmin" ? "Organization SuperAdmin" : "Admin"} account created successfully`,
+      data: created,
+    });
+  }
+);
+
+export const updateMyTenantAdmin = asyncHandler(
+  async (req: Request, res: Response) => {
+    if (req.user?.role !== "superadmin") {
+      throw new AppError(
+        403,
+        "Forbidden: Only the Organization SuperAdmin (Master) can update admin credentials or roles"
+      );
+    }
+
+    const tenantId =
+      req.tenant?.subdomain || req.resolvedTenantSlug || req.user?.tenantId;
+
+    const updated = await updateTenantAdmin(
+      req.params.userId,
+      {
+        email: req.body.email,
+        password: req.body.password,
+        firstName: req.body.firstName,
+        lastName: req.body.lastName,
+        phone: req.body.phone,
+        position: req.body.position,
+        role: req.body.role,
+        isActive: req.body.isActive,
+      },
+      { id: req.user.id, isPlatformSuperAdmin: false }
+    );
+
+    await container.audit.record({
+      tenantId,
+      actorUserId: req.user.id,
+      action: "org.admin_updated",
+      entityType: "User",
+      entityId: updated.id,
+      metadata: {
+        email: updated.email,
+        role: updated.role,
+        isActive: updated.isActive,
+        passwordChanged: Boolean(req.body.password),
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Admin account and credentials updated successfully",
+      data: updated,
+    });
+  }
+);
+
+export const deleteMyTenantAdmin = asyncHandler(
+  async (req: Request, res: Response) => {
+    if (req.user?.role !== "superadmin") {
+      throw new AppError(
+        403,
+        "Forbidden: Only the Organization SuperAdmin (Master) can remove admins"
+      );
+    }
+
+    const tenantId =
+      req.tenant?.subdomain || req.resolvedTenantSlug || req.user?.tenantId;
+
+    await deleteTenantAdmin(req.params.userId, {
+      id: req.user.id,
+      isPlatformSuperAdmin: false,
+    });
+
+    await container.audit.record({
+      tenantId,
+      actorUserId: req.user.id,
+      action: "org.admin_removed",
+      entityType: "User",
+      entityId: req.params.userId,
+      metadata: {},
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Admin account removed successfully",
     });
   }
 );

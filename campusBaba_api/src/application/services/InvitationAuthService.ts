@@ -7,7 +7,7 @@ export interface InvitationRecord {
   id: string;
   tenant_id: string;
   email: string;
-  role_code: "admin" | "employee" | "teacher" | "student" | "parent";
+  role_code: "superadmin" | "admin" | "employee" | "teacher" | "student" | "parent";
   target_entity_id: string;
   person_name: string;
   token_hash: string;

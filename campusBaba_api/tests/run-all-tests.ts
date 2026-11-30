@@ -1592,6 +1592,169 @@ async function main() {
         assert.ok(Array.isArray(batchesRes.body.data));
       }
     );
+
+    await runTest(
+      "HTTP-Integration (Organization SuperAdmin Master, Admin Management & Easy ID/Pass Change)",
+      "Provisioning sets up Org SuperAdmin, SuperAdmin manages Admins, blocks non-superadmin admin edits, protects last SuperAdmin, and supports easy ID/password change",
+      async () => {
+        const saToken = jwt.sign(
+          { id: "sa-1", email: "owner@campusbaba.com", role: "superadmin" },
+          globalAppContainer.config.auth.accessSecret
+        );
+
+        // 1. Provision a new organization with an initial Organization SuperAdmin (Master)
+        const provRes = await httpRequest(port, {
+          method: "POST",
+          path: "/api/v1/superadmin/tenants",
+          headers: { Authorization: `Bearer ${saToken}` },
+          body: {
+            name: "Sylhet Ideal Academy",
+            subdomain: "sylhetideal",
+            billingPlan: "campus_connect",
+            superAdminName: "Tariq Mahmud",
+            superAdminEmail: "master@sylhetideal.edu.bd",
+            superAdminPassword: "MasterPass123",
+          },
+        });
+        assert.strictEqual(provRes.status, 201);
+
+        // 2. Log in as the newly provisioned Org SuperAdmin
+        const orgSaLogin = await httpRequest(port, {
+          method: "POST",
+          path: "/api/v1/auth/login",
+          headers: { "x-tenant-id": "sylhetideal" },
+          body: {
+            email: "master@sylhetideal.edu.bd",
+            password: "MasterPass123",
+          },
+        });
+        assert.strictEqual(orgSaLogin.status, 200);
+        assert.strictEqual(orgSaLogin.body.data.user.role, "superadmin");
+        const orgSaToken = orgSaLogin.body.data.token;
+        const orgSaId = orgSaLogin.body.data.user.id;
+
+        // 3. Org SuperAdmin creates an Organization Admin
+        const createAdminRes = await httpRequest(port, {
+          method: "POST",
+          path: "/api/v1/governance/admins",
+          headers: {
+            "x-tenant-id": "sylhetideal",
+            Authorization: `Bearer ${orgSaToken}`,
+          },
+          body: {
+            firstName: "Nadia",
+            lastName: "Rahman",
+            email: "nadia@sylhetideal.edu.bd",
+            password: "AdminPass123",
+            role: "admin",
+            position: "Academic Admin",
+          },
+        });
+        assert.strictEqual(createAdminRes.status, 201);
+        const createdAdminId = createAdminRes.body.data.id;
+
+        // 4. Standard Admin logs in and CANNOT create/update/delete other admins (403)
+        const adminLogin = await httpRequest(port, {
+          method: "POST",
+          path: "/api/v1/auth/login",
+          headers: { "x-tenant-id": "sylhetideal" },
+          body: {
+            email: "nadia@sylhetideal.edu.bd",
+            password: "AdminPass123",
+          },
+        });
+        assert.strictEqual(adminLogin.status, 200);
+        assert.strictEqual(adminLogin.body.data.user.role, "admin");
+        const adminToken = adminLogin.body.data.token;
+
+        const blockedAdminCreate = await httpRequest(port, {
+          method: "POST",
+          path: "/api/v1/governance/admins",
+          headers: {
+            "x-tenant-id": "sylhetideal",
+            Authorization: `Bearer ${adminToken}`,
+          },
+          body: {
+            firstName: "Rogue",
+            lastName: "User",
+            email: "rogue@sylhetideal.edu.bd",
+            password: "Password123",
+          },
+        });
+        assert.strictEqual(blockedAdminCreate.status, 403);
+
+        // 5. Org SuperAdmin easily changes the Admin's Login ID (email) and password
+        const updateAdminRes = await httpRequest(port, {
+          method: "PUT",
+          path: `/api/v1/governance/admins/${createdAdminId}`,
+          headers: {
+            "x-tenant-id": "sylhetideal",
+            Authorization: `Bearer ${orgSaToken}`,
+          },
+          body: {
+            email: "nadia.admin@sylhetideal.edu.bd",
+            password: "NewAdminPass456",
+          },
+        });
+        assert.strictEqual(updateAdminRes.status, 200);
+        assert.strictEqual(updateAdminRes.body.data.email, "nadia.admin@sylhetideal.edu.bd");
+
+        // Admin logs in using the new ID & password
+        const newAdminLogin = await httpRequest(port, {
+          method: "POST",
+          path: "/api/v1/auth/login",
+          headers: { "x-tenant-id": "sylhetideal" },
+          body: {
+            email: "nadia.admin@sylhetideal.edu.bd",
+            password: "NewAdminPass456",
+          },
+        });
+        assert.strictEqual(newAdminLogin.status, 200);
+
+        // 6. Org SuperAdmin easily changes their own Login ID & password via /auth/credentials
+        const selfCredRes = await httpRequest(port, {
+          method: "PUT",
+          path: "/api/v1/auth/credentials",
+          headers: {
+            "x-tenant-id": "sylhetideal",
+            Authorization: `Bearer ${orgSaToken}`,
+          },
+          body: {
+            currentPassword: "MasterPass123",
+            newEmail: "chairman@sylhetideal.edu.bd",
+            newPassword: "MasterPass999",
+          },
+        });
+        assert.strictEqual(selfCredRes.status, 200);
+        assert.strictEqual(selfCredRes.body.data.user.email, "chairman@sylhetideal.edu.bd");
+        const refreshedOrgSaToken = selfCredRes.body.data.token;
+
+        // 7. Safety guard: Cannot demote the last remaining active Organization SuperAdmin
+        const demoteLastRes = await httpRequest(port, {
+          method: "PUT",
+          path: `/api/v1/governance/admins/${orgSaId}`,
+          headers: {
+            "x-tenant-id": "sylhetideal",
+            Authorization: `Bearer ${refreshedOrgSaToken}`,
+          },
+          body: { role: "admin" },
+        });
+        assert.strictEqual(demoteLastRes.status, 400);
+
+        // 8. RMS Tenant Details includes admins list and allows RMS credential reset
+        const detailsRes = await httpRequest(port, {
+          method: "GET",
+          path: "/api/v1/superadmin/tenants/sylhetideal/details",
+          headers: { Authorization: `Bearer ${saToken}` },
+        });
+        assert.strictEqual(detailsRes.status, 200);
+        assert.ok(
+          detailsRes.body.data.lists.admins.some(
+            (a: any) => a.email === "chairman@sylhetideal.edu.bd" && a.role === "superadmin"
+          )
+        );
+      }
+    );
   } finally {
     server.close();
   }

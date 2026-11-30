@@ -91,6 +91,11 @@ export default function DashboardLayout({
 
   useEffect(() => {
     setMounted(true);
+    const savedFontSize = localStorage.getItem("campusbaba_rms_font_size");
+    if (savedFontSize) {
+      const size = Math.min(22, Math.max(12, Number(savedFontSize) || 16));
+      document.documentElement.style.fontSize = `${size}px`;
+    }
     const token = localStorage.getItem("superadmin_token");
     if (!token) {
       router.push("/");
@@ -333,6 +338,18 @@ export default function DashboardLayout({
               <ShieldCheck className="h-3.5 w-3.5" />
               ROOT SUPERADMIN
             </Badge>
+
+            <Link href="/dashboard/settings">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8 border-border"
+                title="Settings & Control Plane"
+                aria-label="Settings & Control Plane"
+              >
+                <Settings className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
           </div>
         </header>
 

@@ -431,7 +431,7 @@ export default function NoticesPage() {
                 <Label>Category</Label>
                 <Select
                   value={form.category}
-                  onValueChange={(val) => setForm({ ...form, category: val })}
+                  onValueChange={(val) => setForm({ ...form, category: val ?? "general" })}
                 >
                   <SelectTrigger className="mt-1.5">
                     <SelectValue />
@@ -451,7 +451,7 @@ export default function NoticesPage() {
                 <Label>Priority</Label>
                 <Select
                   value={form.priority}
-                  onValueChange={(val) => setForm({ ...form, priority: val })}
+                  onValueChange={(val) => setForm({ ...form, priority: val ?? "medium" })}
                 >
                   <SelectTrigger className="mt-1.5">
                     <SelectValue />
@@ -563,7 +563,7 @@ export default function NoticesPage() {
               <Label>Status</Label>
               <Select
                 value={form.status}
-                onValueChange={(val) => setForm({ ...form, status: val })}
+                onValueChange={(val) => setForm({ ...form, status: val ?? "published" })}
               >
                 <SelectTrigger className="mt-1.5">
                   <SelectValue />

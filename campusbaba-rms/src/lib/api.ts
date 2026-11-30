@@ -133,13 +133,65 @@ export async function getOrganizationDetails(id: string) {
 export async function provisionTenant(data: {
   name: string;
   subdomain: string;
-  adminEmail: string;
-  adminPassword: string;
+  superAdminEmail?: string;
+  superAdminPassword?: string;
+  superAdminName?: string;
+  adminEmail?: string;
+  adminPassword?: string;
   maxStudents?: number;
+  maxGuardians?: number;
   maxTeachers?: number;
+  maxClasses?: number;
+  maxAdmins?: number;
   billingPlan?: string;
+  perStudentFeeBdt?: number;
+  orgStudentShareBdt?: number;
+  platformStudentShareBdt?: number;
+  guardianPortalFree?: boolean;
+  guardianMultiStudentAllowed?: boolean;
 }) {
   const res = await api.post("/superadmin/tenants", data);
+  return res.data;
+}
+
+export async function createOrganizationAdmin(
+  tenantId: string,
+  data: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    role?: "superadmin" | "admin";
+    phone?: string;
+    position?: string;
+  }
+) {
+  const res = await api.post(`/superadmin/tenants/${tenantId}/admins`, data);
+  return res.data;
+}
+
+export async function updateOrganizationAdmin(
+  tenantId: string,
+  userId: string,
+  data: {
+    email?: string;
+    password?: string;
+    firstName?: string;
+    lastName?: string;
+    position?: string;
+    role?: "superadmin" | "admin";
+    isActive?: boolean;
+  }
+) {
+  const res = await api.put(
+    `/superadmin/tenants/${tenantId}/admins/${userId}`,
+    data
+  );
+  return res.data;
+}
+
+export async function deleteOrganizationAdmin(tenantId: string, userId: string) {
+  const res = await api.delete(`/superadmin/tenants/${tenantId}/admins/${userId}`);
   return res.data;
 }
 

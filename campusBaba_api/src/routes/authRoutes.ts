@@ -22,9 +22,10 @@ router.post(
 router.post("/refresh", authController.refreshSession);
 router.post("/logout", authController.logout);
 
-// Authenticated User Profile & Password
+// Authenticated User Profile & Password / Login ID Credentials
 router.get("/me", authController.getCurrentUser);
 router.post("/change-password", authController.changePassword);
+router.put("/credentials", authController.updateCredentials);
 
 // P0-8 Fix: Admin-only Invitation Issuance & Revocation
 router.post(

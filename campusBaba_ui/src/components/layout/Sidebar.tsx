@@ -34,7 +34,7 @@ function isNavGroup(item: NavItemOrGroup): item is NavGroup {
 }
 
 interface AppSidebarProps {
-    role: "admin" | "teacher" | "parent" | "student";
+    role: "superadmin" | "admin" | "teacher" | "parent" | "student";
     navItems: NavItemOrGroup[];
     logo?: React.ReactNode;
 }

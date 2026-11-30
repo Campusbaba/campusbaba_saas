@@ -2,6 +2,7 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 
 const ROLE_HOME: Record<string, string> = {
+  superadmin: "/admin/dashboard",
   admin: "/admin/dashboard",
   teacher: "/teacher/dashboard",
   student: "/student/dashboard",
@@ -70,13 +71,19 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;
         token.role = user.role;
         token.referenceId = user.referenceId;
         token.accessToken = user.accessToken;
         token.profile = user.profile;
+      }
+      if (trigger === "update" && session) {
+        if (session.email) token.email = session.email;
+        if (session.name) token.name = session.name;
+        if (session.accessToken) token.accessToken = session.accessToken;
+        if (session.profile) token.profile = session.profile;
       }
       return token;
     },

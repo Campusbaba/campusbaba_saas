@@ -20,6 +20,13 @@ import {
   KeyRound,
   Download,
   Sliders,
+  Crown,
+  UserPlus,
+  Eye,
+  EyeOff,
+  Wand2,
+  Check,
+  X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -56,6 +63,9 @@ import {
   deleteOrganization,
   getTenantGovernance,
   updateTenantGovernance,
+  createOrganizationAdmin,
+  updateOrganizationAdmin,
+  deleteOrganizationAdmin,
 } from "@/lib/api";
 import { toast } from "sonner";
 
@@ -154,6 +164,26 @@ export default function OrganizationDetailPage() {
     "suspend" | "activate" | "export" | "delete" | null
   >(null);
   const [actionLoading, setActionLoading] = useState(false);
+
+  // Org SuperAdmins & Admins management state
+  const [showAddAdmin, setShowAddAdmin] = useState(false);
+  const [showAddPass, setShowAddPass] = useState(false);
+  const [newAdminForm, setNewAdminForm] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    password: "",
+    role: "admin" as "superadmin" | "admin",
+    position: "Administrator",
+  });
+  const [editingAdminId, setEditingAdminId] = useState<string | null>(null);
+  const [showEditPass, setShowEditPass] = useState(false);
+  const [editAdminForm, setEditAdminForm] = useState({
+    email: "",
+    password: "",
+    role: "admin" as "superadmin" | "admin",
+  });
+  const [adminBusy, setAdminBusy] = useState(false);
 
   const fetchDetails = async () => {
     try {
@@ -285,6 +315,71 @@ export default function OrganizationDetailPage() {
     } finally {
       setActionLoading(false);
       setConfirmAction(null);
+    }
+  };
+
+  const genPass = () => {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#";
+    let pw = "Cb@";
+    for (let i = 0; i < 9; i++) {
+      pw += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return pw;
+  };
+
+  const handleCreateOrgAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdminBusy(true);
+    try {
+      await createOrganizationAdmin(id as string, newAdminForm);
+      toast.success(
+        `${newAdminForm.role === "superadmin" ? "Org SuperAdmin" : "Admin"} created for ${tenant.name}`
+      );
+      setNewAdminForm({
+        firstName: "",
+        lastName: "",
+        email: "",
+        password: "",
+        role: "admin",
+        position: "Administrator",
+      });
+      setShowAddAdmin(false);
+      fetchDetails();
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || "Failed to create org admin");
+    } finally {
+      setAdminBusy(false);
+    }
+  };
+
+  const handleUpdateOrgAdmin = async (userId: string) => {
+    setAdminBusy(true);
+    try {
+      await updateOrganizationAdmin(id as string, userId, {
+        email: editAdminForm.email,
+        ...(editAdminForm.password ? { password: editAdminForm.password } : {}),
+        role: editAdminForm.role,
+      });
+      toast.success("Organization admin ID & credentials updated");
+      setEditingAdminId(null);
+      fetchDetails();
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || "Failed to update org admin");
+    } finally {
+      setAdminBusy(false);
+    }
+  };
+
+  const handleDeleteOrgAdmin = async (userId: string) => {
+    setAdminBusy(true);
+    try {
+      await deleteOrganizationAdmin(id as string, userId);
+      toast.success("Organization admin removed");
+      fetchDetails();
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || "Failed to remove org admin");
+    } finally {
+      setAdminBusy(false);
     }
   };
 
@@ -988,11 +1083,17 @@ export default function OrganizationDetailPage() {
 
       {/* ─── Member Tables ─── */}
       <Card className="border-border/50">
-        <Tabs defaultValue="students">
+        <Tabs defaultValue="admins">
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-semibold">Members</CardTitle>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <CardTitle className="text-base font-semibold">
+                Organization Masters, Admins &amp; Members
+              </CardTitle>
               <TabsList>
+                <TabsTrigger value="admins" className="text-xs">
+                  <Crown className="h-3.5 w-3.5 mr-1.5" />
+                  SuperAdmins &amp; Admins ({(lists.admins || []).length})
+                </TabsTrigger>
                 <TabsTrigger value="students" className="text-xs">
                   <GraduationCap className="h-3.5 w-3.5 mr-1.5" />
                   Students ({lists.students.length})
@@ -1010,6 +1111,306 @@ export default function OrganizationDetailPage() {
           </CardHeader>
 
           <CardContent>
+            <TabsContent value="admins" className="mt-0 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border/50">
+                <p className="text-xs text-muted-foreground">
+                  Set up the Organization SuperAdmin (master) and Admins. Login IDs and passwords can be changed anytime.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={showAddAdmin ? "outline" : "default"}
+                  onClick={() => setShowAddAdmin((v) => !v)}
+                  className="h-8 text-xs shrink-0"
+                >
+                  {showAddAdmin ? (
+                    <>
+                      <X className="h-3.5 w-3.5 mr-1" /> Cancel
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus className="h-3.5 w-3.5 mr-1" /> Add SuperAdmin / Admin
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              {showAddAdmin && (
+                <form
+                  onSubmit={handleCreateOrgAdmin}
+                  className="rounded-lg border border-border p-4 bg-secondary/20 space-y-3"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs">First Name *</Label>
+                      <Input
+                        required
+                        value={newAdminForm.firstName}
+                        onChange={(e) =>
+                          setNewAdminForm({ ...newAdminForm, firstName: e.target.value })
+                        }
+                        placeholder="First name"
+                        className="h-8 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Last Name *</Label>
+                      <Input
+                        required
+                        value={newAdminForm.lastName}
+                        onChange={(e) =>
+                          setNewAdminForm({ ...newAdminForm, lastName: e.target.value })
+                        }
+                        placeholder="Last name"
+                        className="h-8 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Role *</Label>
+                      <Select
+                        value={newAdminForm.role}
+                        onValueChange={(v) =>
+                          setNewAdminForm({
+                            ...newAdminForm,
+                            role: v as "superadmin" | "admin",
+                          })
+                        }
+                      >
+                        <SelectTrigger className="h-8 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="superadmin">Org Master (SuperAdmin)</SelectItem>
+                          <SelectItem value="admin">Org Admin</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Login ID (Email) *</Label>
+                      <Input
+                        required
+                        type="email"
+                        value={newAdminForm.email}
+                        onChange={(e) =>
+                          setNewAdminForm({ ...newAdminForm, email: e.target.value })
+                        }
+                        placeholder="master@org.edu.bd"
+                        className="h-8 text-xs font-mono"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs">Password *</Label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewAdminForm({ ...newAdminForm, password: genPass() });
+                            setShowAddPass(true);
+                          }}
+                          className="text-[11px] text-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Wand2 className="h-3 w-3" /> Gen
+                        </button>
+                      </div>
+                      <div className="relative">
+                        <Input
+                          required
+                          minLength={6}
+                          type={showAddPass ? "text" : "password"}
+                          value={newAdminForm.password}
+                          onChange={(e) =>
+                            setNewAdminForm({ ...newAdminForm, password: e.target.value })
+                          }
+                          placeholder="Min 6 chars"
+                          className="h-8 text-xs pr-8"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowAddPass((s) => !s)}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+                        >
+                          {showAddPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex justify-end">
+                    <Button type="submit" size="sm" disabled={adminBusy} className="h-8 text-xs">
+                      {adminBusy ? "Creating..." : "Create Account"}
+                    </Button>
+                  </div>
+                </form>
+              )}
+
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-border/50">
+                    <TableHead>Name</TableHead>
+                    <TableHead>Login ID (Email)</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(lists.admins || []).length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                        No SuperAdmins or Admins configured yet.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {(lists.admins || []).map((adm: any) => {
+                    const isEditing = editingAdminId === adm.id;
+                    return (
+                      <TableRow key={adm.id} className="border-border/30">
+                        <TableCell className="font-medium">
+                          <div>{adm.name}</div>
+                          <div className="text-[11px] text-muted-foreground">{adm.position}</div>
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {isEditing ? (
+                            <div className="space-y-1.5">
+                              <Input
+                                type="email"
+                                value={editAdminForm.email}
+                                onChange={(e) =>
+                                  setEditAdminForm({ ...editAdminForm, email: e.target.value })
+                                }
+                                className="h-7 text-xs font-mono"
+                              />
+                              <div className="flex items-center gap-1">
+                                <div className="relative flex-1">
+                                  <Input
+                                    type={showEditPass ? "text" : "password"}
+                                    value={editAdminForm.password}
+                                    onChange={(e) =>
+                                      setEditAdminForm({ ...editAdminForm, password: e.target.value })
+                                    }
+                                    placeholder="New password (optional)"
+                                    className="h-7 text-xs pr-7"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowEditPass((s) => !s)}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+                                  >
+                                    {showEditPass ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                                  </button>
+                                </div>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setEditAdminForm({ ...editAdminForm, password: genPass() });
+                                    setShowEditPass(true);
+                                  }}
+                                  className="h-7 px-2 text-[11px]"
+                                >
+                                  Gen
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            adm.email
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {isEditing ? (
+                            <Select
+                              value={editAdminForm.role}
+                              onValueChange={(v) =>
+                                setEditAdminForm({
+                                  ...editAdminForm,
+                                  role: v as "superadmin" | "admin",
+                                })
+                              }
+                            >
+                              <SelectTrigger className="h-7 text-xs w-36">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="superadmin">Master SuperAdmin</SelectItem>
+                                <SelectItem value="admin">Admin</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          ) : (
+                            <Badge
+                              variant={adm.role === "superadmin" ? "default" : "secondary"}
+                              className={`text-[11px] ${
+                                adm.role === "superadmin" ? "bg-amber-600 text-white" : ""
+                              }`}
+                            >
+                              {adm.role === "superadmin" ? "Master SuperAdmin" : "Admin"}
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={adm.isActive ? "outline" : "destructive"} className="text-xs">
+                            {adm.isActive ? "Active" : "Suspended"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right space-x-1.5">
+                          {isEditing ? (
+                            <>
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => handleUpdateOrgAdmin(adm.id)}
+                                disabled={adminBusy}
+                                className="h-7 px-2.5 text-xs"
+                              >
+                                <Check className="h-3 w-3 mr-1" /> Save
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setEditingAdminId(null)}
+                                className="h-7 px-2 text-xs"
+                              >
+                                Cancel
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setEditingAdminId(adm.id);
+                                  setShowEditPass(false);
+                                  setEditAdminForm({
+                                    email: adm.email,
+                                    password: "",
+                                    role: adm.role,
+                                  });
+                                }}
+                                className="h-7 px-2.5 text-xs"
+                              >
+                                <KeyRound className="h-3 w-3 mr-1" /> Change ID / Pass
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleDeleteOrgAdmin(adm.id)}
+                                disabled={adminBusy}
+                                className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TabsContent>
             <TabsContent value="students" className="mt-0">
               <Table>
                 <TableHeader>

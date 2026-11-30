@@ -55,7 +55,7 @@ export function useAnimatedCounter(
   duration: number = 1200
 ): number {
   const [count, setCount] = useState(0);
-  const frameRef = useRef<number>();
+  const frameRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (target === 0) {

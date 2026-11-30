@@ -241,7 +241,7 @@ CREATE TABLE IF NOT EXISTS staff (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE RESTRICT,
   staff_code varchar(40) NOT NULL,
-  staff_type varchar(20) NOT NULL CHECK (staff_type IN ('teacher', 'employee', 'admin')),
+  staff_type varchar(20) NOT NULL CHECK (staff_type IN ('teacher', 'employee', 'admin', 'superadmin')),
   first_name varchar(60) NOT NULL,
   last_name varchar(60) NOT NULL,
   full_name_bn varchar(150),
@@ -458,7 +458,7 @@ CREATE TABLE IF NOT EXISTS tenant_memberships (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE RESTRICT,
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  primary_role varchar(30) NOT NULL CHECK (primary_role IN ('admin', 'employee', 'teacher', 'student', 'parent')),
+  primary_role varchar(30) NOT NULL CHECK (primary_role IN ('superadmin', 'admin', 'employee', 'teacher', 'student', 'parent')),
   student_id uuid REFERENCES students(id) ON DELETE CASCADE,
   staff_id uuid REFERENCES staff(id) ON DELETE CASCADE,
   guardian_id uuid REFERENCES guardians(id) ON DELETE CASCADE,
@@ -467,7 +467,7 @@ CREATE TABLE IF NOT EXISTS tenant_memberships (
   updated_at timestamptz NOT NULL DEFAULT NOW(),
   UNIQUE (tenant_id, user_id),
   CONSTRAINT chk_membership_entity_ref CHECK (
-    (primary_role IN ('admin', 'employee', 'teacher') AND staff_id IS NOT NULL) OR
+    (primary_role IN ('superadmin', 'admin', 'employee', 'teacher') AND staff_id IS NOT NULL) OR
     (primary_role = 'student' AND student_id IS NOT NULL) OR
     (primary_role = 'parent' AND guardian_id IS NOT NULL)
   )

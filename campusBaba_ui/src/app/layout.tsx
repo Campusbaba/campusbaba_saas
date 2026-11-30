@@ -5,6 +5,7 @@ import { CustomToast } from "@/components/reusable/CustomToast";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { I18nProvider } from "@/components/providers/I18nProvider";
 import { QueryProvider } from "@/components/providers/QueryProvider";
+import { PreferencesProvider } from "@/components/providers/PreferencesProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -33,12 +34,14 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <SessionProvider>
-          <QueryProvider>
-            <I18nProvider>
-              {children}
-              <CustomToast />
-            </I18nProvider>
-          </QueryProvider>
+          <PreferencesProvider>
+            <QueryProvider>
+              <I18nProvider>
+                {children}
+                <CustomToast />
+              </I18nProvider>
+            </QueryProvider>
+          </PreferencesProvider>
         </SessionProvider>
       </body>
     </html>

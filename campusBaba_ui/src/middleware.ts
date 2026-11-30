@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 /** Map each role to its home dashboard */
 const ROLE_HOME: Record<string, string> = {
+  superadmin: "/admin/dashboard",
   admin: "/admin/dashboard",
   teacher: "/teacher/dashboard",
   student: "/student/dashboard",
@@ -12,6 +13,7 @@ const ROLE_HOME: Record<string, string> = {
 
 /** Which URL prefix each role is allowed to visit */
 const ROLE_PREFIX: Record<string, string> = {
+  superadmin: "/admin",
   admin: "/admin",
   teacher: "/teacher",
   student: "/student",

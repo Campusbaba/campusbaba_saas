@@ -76,11 +76,13 @@
     "notices": "Notices",
     "loading": "Loading...",
     "noNotices": "No active notices",
-    "logout": "Logout"
+    "logout": "Logout",
+    "settings": "Settings"
   },
   "sidebar": {
     "brand": "Schooler",
     "roles": {
+      "superadmin": "Org Master (SuperAdmin)",
       "admin": "Administrator",
       "teacher": "Teacher Portal",
       "parent": "Parent Portal",

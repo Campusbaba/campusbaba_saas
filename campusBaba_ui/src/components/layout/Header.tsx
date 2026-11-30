@@ -1,5 +1,5 @@
 "use client";
-import { Bell, LogOut, ChevronDown, Loader2, User } from "lucide-react";
+import { Bell, LogOut, ChevronDown, Loader2, User, Settings, KeyRound, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -10,6 +10,7 @@ import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SettingsPanel, SettingsTab } from "@/components/layout/SettingsPanel";
 
 interface HeaderProps {
     title: string;
@@ -30,9 +31,21 @@ export function Header({ title, onMenuClick }: HeaderProps) {
     const isTeacher = user?.role === "teacher";
     const { notices, loading: noticesLoading } = useActiveNotices(isTeacher ? "teacher" : undefined);
     const [expandedId, setExpandedId] = useState<string | null>(null);
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const [settingsTab, setSettingsTab] = useState<SettingsTab>("display");
+
+    const openSettings = (tab: SettingsTab = "display") => {
+        setSettingsTab(tab);
+        setSettingsOpen(true);
+    };
 
     const userName = user?.name || user?.email || "User";
-    const userRole = user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : "";
+    const userRole =
+        user?.role === "superadmin"
+            ? "Org Master (SuperAdmin)"
+            : user?.role
+            ? user.role.charAt(0).toUpperCase() + user.role.slice(1)
+            : "";
 
     const currentLang = i18n.language || "en";
 
@@ -176,17 +189,38 @@ export function Header({ title, onMenuClick }: HeaderProps) {
                             )}
                         </button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-56 p-2" align="end">
+                    <PopoverContent className="w-60 p-2" align="end">
                         <div className="flex flex-col gap-1">
                             <div className="px-3 py-2 border-b border-border">
                                 <p className="text-sm font-medium text-foreground">{userName}</p>
-                                <p className="text-xs text-muted-foreground">{user?.email}</p>
-                                {/* {user?.referenceId && (
-                                    <p className="text-xs text-muted-foreground mt-1">
-                                        ID: {user.referenceId}
-                                    </p>
-                                )} */}
+                                <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
                             </div>
+                            <Button
+                                variant="ghost"
+                                className="w-full justify-start text-sm gap-2"
+                                onClick={() => openSettings("credentials")}
+                            >
+                                <KeyRound size={15} />
+                                Change ID &amp; Password
+                            </Button>
+                            {(user?.role === "superadmin" || user?.role === "admin") && (
+                                <Button
+                                    variant="ghost"
+                                    className="w-full justify-start text-sm gap-2"
+                                    onClick={() => openSettings("admins")}
+                                >
+                                    <Crown size={15} />
+                                    Manage Org Admins
+                                </Button>
+                            )}
+                            <Button
+                                variant="ghost"
+                                className="w-full justify-start text-sm gap-2"
+                                onClick={() => openSettings("display")}
+                            >
+                                <Settings size={15} />
+                                Display &amp; Font Size
+                            </Button>
                             <Button
                                 variant="ghost"
                                 className="w-full justify-start text-sm gap-2 text-destructive hover:text-destructive hover:bg-destructive/10"
@@ -198,7 +232,27 @@ export function Header({ title, onMenuClick }: HeaderProps) {
                         </div>
                     </PopoverContent>
                 </Popover>
+
+                {/* ── Top-Right Corner Settings Button ── */}
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openSettings("display")}
+                    className="h-8 px-2 sm:px-2.5 gap-1.5 text-xs font-medium shrink-0 cursor-pointer"
+                    aria-label={t("header.settings", "Settings")}
+                    title={t("header.settings", "Settings")}
+                >
+                    <Settings size={15} />
+                    <span className="hidden md:inline">{t("header.settings", "Settings")}</span>
+                </Button>
             </div>
+
+            <SettingsPanel
+                open={settingsOpen}
+                onOpenChange={setSettingsOpen}
+                defaultTab={settingsTab}
+            />
         </header>
     );
 }

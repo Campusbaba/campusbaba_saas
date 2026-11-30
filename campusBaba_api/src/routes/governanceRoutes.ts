@@ -23,4 +23,26 @@ router.post(
   govCtrl.saveTenantProviderCredentials
 );
 
+// Organization SuperAdmin (Master) & Admin Management
+router.get(
+  "/admins",
+  authorize(PERMISSIONS.USERS_MANAGE),
+  govCtrl.getMyTenantAdmins
+);
+router.post(
+  "/admins",
+  authorize(PERMISSIONS.USERS_MANAGE),
+  govCtrl.createMyTenantAdmin
+);
+router.put(
+  "/admins/:userId",
+  authorize(PERMISSIONS.USERS_MANAGE),
+  govCtrl.updateMyTenantAdmin
+);
+router.delete(
+  "/admins/:userId",
+  authorize(PERMISSIONS.USERS_MANAGE),
+  govCtrl.deleteMyTenantAdmin
+);
+
 export default router;

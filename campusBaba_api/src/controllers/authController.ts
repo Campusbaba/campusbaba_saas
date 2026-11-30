@@ -68,8 +68,9 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
       break;
     case "employee":
     case "admin":
+    case "superadmin":
       userData = await Employee.findById(user.referenceId);
-      modelName = "Employee";
+      modelName = user.role === "superadmin" ? "SuperAdmin" : "Employee";
       break;
   }
 
@@ -106,7 +107,8 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
           profileImage: userData.profileImage,
           ...((user.role === "teacher" ||
             user.role === "employee" ||
-            user.role === "admin") && {
+            user.role === "admin" ||
+            user.role === "superadmin") && {
             department: userData.department || userData.departmentId,
           }),
           ...(user.role === "student" && {
@@ -228,6 +230,7 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
       break;
     case "employee":
     case "admin":
+    case "superadmin":
       referenceExists = !!(await Employee.findById(referenceId));
       break;
   }
@@ -355,6 +358,7 @@ export const getCurrentUser = asyncHandler(
         break;
       case "employee":
       case "admin":
+      case "superadmin":
         userData = await Employee.findById(user.referenceId);
         break;
     }
@@ -415,6 +419,150 @@ export const changePassword = asyncHandler(
     res.status(200).json({
       success: true,
       message: "Password changed successfully",
+    });
+  }
+);
+
+// Update own Login ID (email) and/or Password easily
+export const updateCredentials = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { currentPassword, newEmail, newPassword, firstName, lastName } = req.body;
+    const token = extractBearerOrCookieToken(req, "access_token");
+
+    if (!token) {
+      throw new AppError(401, "No token provided");
+    }
+
+    const activeTenantId = req.tenant?.subdomain || req.resolvedTenantSlug || "";
+    if (!activeTenantId) {
+      throw new AppError(400, "Tenant context required");
+    }
+
+    const decoded = container.invitationAuth.verifyTenantAccessToken(
+      token,
+      activeTenantId
+    );
+    const user = await User.findById(decoded.id).select("+password");
+
+    if (!user) {
+      throw new AppError(404, "User account not found");
+    }
+
+    const normalizedNewEmail =
+      typeof newEmail === "string" && newEmail.trim()
+        ? newEmail.toLowerCase().trim()
+        : undefined;
+    const isChangingEmail = !!normalizedNewEmail && normalizedNewEmail !== user.email;
+    const isChangingPassword = typeof newPassword === "string" && newPassword.length > 0;
+
+    if (!isChangingEmail && !isChangingPassword && !firstName && !lastName) {
+      throw new AppError(400, "No credential or profile changes provided");
+    }
+
+    if (isChangingEmail || isChangingPassword) {
+      if (!currentPassword) {
+        throw new AppError(400, "Current password is required to change login ID or password");
+      }
+      const isMatch = await user.comparePassword(String(currentPassword));
+      if (!isMatch) {
+        throw new AppError(401, "Current password is incorrect");
+      }
+    }
+
+    if (isChangingEmail) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedNewEmail!)) {
+        throw new AppError(400, "Please provide a valid email address");
+      }
+      const existing = await User.findOne({ email: normalizedNewEmail });
+      if (existing && String(existing._id) !== String(user._id)) {
+        throw new AppError(409, "An account with this login email already exists");
+      }
+      user.email = normalizedNewEmail!;
+    }
+
+    if (isChangingPassword) {
+      if (String(newPassword).length < 6) {
+        throw new AppError(400, "New password must be at least 6 characters");
+      }
+      user.password = String(newPassword);
+    }
+
+    await user.save();
+
+    // Sync email / name to linked profile record if available
+    let profile: any = null;
+    switch (user.role) {
+      case "teacher":
+        profile = await Teacher.findById(user.referenceId);
+        break;
+      case "student":
+        profile = await Student.findById(user.referenceId);
+        break;
+      case "parent":
+        profile = await Parent.findById(user.referenceId);
+        break;
+      case "employee":
+      case "admin":
+      case "superadmin":
+        profile = await Employee.findById(user.referenceId);
+        break;
+    }
+
+    if (profile) {
+      if (isChangingEmail) profile.email = user.email;
+      if (typeof firstName === "string" && firstName.trim()) {
+        profile.firstName = firstName.trim();
+      }
+      if (typeof lastName === "string" && lastName.trim()) {
+        profile.lastName = lastName.trim();
+      }
+      await profile.save();
+    }
+
+    const { accessToken, refreshToken } = container.invitationAuth.issueSessionTokens({
+      id: String(user._id),
+      email: user.email,
+      role: user.role,
+      referenceId: String(user.referenceId),
+      tenantId: activeTenantId,
+    });
+
+    setSessionCookies(res, accessToken, refreshToken);
+
+    await container.audit.record({
+      tenantId: activeTenantId,
+      actorUserId: String(user._id),
+      action: "auth.credentials_updated",
+      entityType: "User",
+      entityId: String(user._id),
+      metadata: {
+        emailChanged: isChangingEmail,
+        passwordChanged: isChangingPassword,
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Login credentials updated successfully",
+      data: {
+        token: accessToken,
+        refreshToken,
+        user: {
+          id: user._id,
+          email: user.email,
+          role: user.role,
+          tenantId: activeTenantId,
+          referenceId: user.referenceId,
+          profile: profile
+            ? {
+                firstName: profile.firstName,
+                lastName: profile.lastName,
+                email: profile.email,
+                profileImage: profile.profileImage,
+              }
+            : null,
+        },
+      },
     });
   }
 );

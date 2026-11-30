@@ -142,11 +142,42 @@ export function seedBangladeshArchetypeTenants(
           status: "active",
         });
 
-        // 2. Seed Admin Profile (Employee) + Admin User Logins
+        // 2. Seed Organization Master (SuperAdmin) + Admin Profile & Logins
+        const superAdminProfile = appContainer.rlsStore.insert("staff", {
+          id: `sadm-1-${archetype.slug}`,
+          _id: `sadm-1-${archetype.slug}`,
+          employeeId: "SADM-0001",
+          staff_type: "superadmin",
+          firstName: "Organization",
+          lastName: "Master (SuperAdmin)",
+          email: "superadmin@demo.campusbaba.com",
+          phone: "+8801711000000",
+          position: "Organization SuperAdmin",
+          department: "Administration",
+          salary: 0,
+          status: "active",
+        });
+
+        for (const saEmail of Array.from(
+          new Set([
+            "superadmin@demo.campusbaba.com",
+            `superadmin@${archetype.slug}.campusbaba.com`,
+          ])
+        )) {
+          appContainer.rlsStore.insert("tenant_memberships", {
+            email: saEmail,
+            password: PASSWORD_123_HASH,
+            role: "superadmin",
+            referenceId: superAdminProfile.id,
+            isActive: true,
+          });
+        }
+
         const adminProfile = appContainer.rlsStore.insert("staff", {
           id: `emp-admin-${archetype.slug}`,
           _id: `emp-admin-${archetype.slug}`,
           employeeId: "EMP-0001",
+          staff_type: "admin",
           firstName: "Kamrul",
           lastName: "Hasan (Principal)",
           email: "admin@demo.campusbaba.com",

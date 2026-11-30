@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useGovernance } from "@/hooks/useGovernance";
+import { OrgAdminsManager } from "@/components/layout/OrgAdminsManager";
 import {
   ShieldCheck,
   KeyRound,
@@ -20,6 +21,7 @@ import {
   CheckCircle2,
   Lock,
   Sparkles,
+  Crown,
 } from "lucide-react";
 
 const ROLE_LIST = [
@@ -128,8 +130,8 @@ const FEATURE_META: Array<{
 export default function AdminGovernanceSettingsPage() {
   const { config, loading, updateConfig, saveCredentials } = useGovernance();
   const [activeTab, setActiveTab] = useState<
-    "rbac" | "modules" | "grading" | "gateways"
-  >("rbac");
+    "admins" | "rbac" | "modules" | "grading" | "gateways"
+  >("admins");
   const [selectedRole, setSelectedRole] = useState<string>("teacher");
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
@@ -266,6 +268,14 @@ export default function AdminGovernanceSettingsPage() {
           <div className="flex flex-wrap gap-1.5">
             <Button
               size="sm"
+              variant={activeTab === "admins" ? "default" : "outline"}
+              onClick={() => setActiveTab("admins")}
+            >
+              <Crown size={14} className="mr-1.5" />
+              SuperAdmin &amp; Admins
+            </Button>
+            <Button
+              size="sm"
               variant={activeTab === "rbac" ? "default" : "outline"}
               onClick={() => setActiveTab("rbac")}
             >
@@ -304,6 +314,24 @@ export default function AdminGovernanceSettingsPage() {
             <CheckCircle2 size={16} />
             <span>{statusBanner}</span>
           </div>
+        )}
+
+        {/* TAB 0: ORGANIZATION SUPERADMIN (MASTER) & ADMIN MANAGEMENT */}
+        {activeTab === "admins" && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Crown size={18} className="text-amber-500" />
+                Organization SuperAdmin (Master) &amp; Admins
+              </CardTitle>
+              <p className="text-xs text-muted-foreground">
+                The Organization SuperAdmin is the master of this organization and manages all admins, their login IDs, passwords, and active status.
+              </p>
+            </CardHeader>
+            <CardContent>
+              <OrgAdminsManager />
+            </CardContent>
+          </Card>
         )}
 
         {/* TAB 1: DYNAMIC RBAC PERMISSION MATRIX */}

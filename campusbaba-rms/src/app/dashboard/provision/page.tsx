@@ -106,12 +106,17 @@ function formatLimit(n: number) {
 export default function ProvisionPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const [showSuperAdminPassword, setShowSuperAdminPassword] = useState(false);
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [createInitialAdmin, setCreateInitialAdmin] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
     subdomain: "",
     billingPlan: "campus_connect",
+    superAdminName: "",
+    superAdminEmail: "",
+    superAdminPassword: "",
     adminEmail: "",
     adminPassword: "",
     maxStudents: -1,
@@ -146,14 +151,19 @@ export default function ProvisionPage() {
     }));
   };
 
-  const generateTempPassword = () => {
+  const generateTempPassword = (target: "superadmin" | "admin") => {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#";
     let pw = "Cb@";
     for (let i = 0; i < 9; i++) {
       pw += chars.charAt(Math.floor(Math.random() * chars.length));
     }
-    setFormData((prev) => ({ ...prev, adminPassword: pw }));
-    setShowPassword(true);
+    if (target === "superadmin") {
+      setFormData((prev) => ({ ...prev, superAdminPassword: pw }));
+      setShowSuperAdminPassword(true);
+    } else {
+      setFormData((prev) => ({ ...prev, adminPassword: pw }));
+      setShowAdminPassword(true);
+    }
   };
 
   const handleNameChange = (name: string) => {
@@ -179,15 +189,21 @@ export default function ProvisionPage() {
   const isReady =
     formData.name.trim().length > 1 &&
     formData.subdomain.trim().length > 1 &&
-    formData.adminEmail.includes("@") &&
-    formData.adminPassword.length >= 6;
+    formData.superAdminEmail.includes("@") &&
+    formData.superAdminPassword.length >= 6 &&
+    (!createInitialAdmin ||
+      (formData.adminEmail.includes("@") && formData.adminPassword.length >= 6));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      await provisionTenant(formData);
+      const payload = {
+        ...formData,
+        ...(createInitialAdmin ? {} : { adminEmail: "", adminPassword: "" }),
+      };
+      await provisionTenant(payload);
       toast.success("Organization provisioned successfully!", {
         description: `${formData.name} is now live at ${formData.subdomain}.campusbaba.com`,
       });
@@ -574,34 +590,47 @@ export default function ProvisionPage() {
               </CardContent>
             </Card>
 
-            {/* 4. Initial Administrator */}
+            {/* 4. Initial Organization SuperAdmin (Master) & Optional Admin */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
                   <Lock className="h-4 w-4 text-muted-foreground" />
-                  4. Initial Organization Administrator
+                  4. Initial Organization SuperAdmin (Master)
                 </CardTitle>
                 <CardDescription>
-                  Creates the primary tenant admin login for{" "}
+                  Creates the master SuperAdmin login for{" "}
                   <span className="font-mono text-foreground">
                     {formData.subdomain || "tenant"}.campusbaba.com
                   </span>
+                  . The Org SuperAdmin manages all admins and organization settings.
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="sa-name">SuperAdmin Full Name</Label>
+                  <Input
+                    id="sa-name"
+                    placeholder="e.g. Kamrul Hasan (Chairman / Principal)"
+                    value={formData.superAdminName}
+                    onChange={(e) =>
+                      setFormData({ ...formData, superAdminName: e.target.value })
+                    }
+                  />
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="admin-email">Admin Email *</Label>
+                    <Label htmlFor="sa-email">SuperAdmin Login ID (Email) *</Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
-                        id="admin-email"
+                        id="sa-email"
                         required
                         type="email"
-                        placeholder="principal@school.edu.bd"
-                        value={formData.adminEmail}
+                        placeholder="master@school.edu.bd"
+                        value={formData.superAdminEmail}
                         onChange={(e) =>
-                          setFormData({ ...formData, adminEmail: e.target.value })
+                          setFormData({ ...formData, superAdminEmail: e.target.value })
                         }
                         className="pl-9"
                       />
@@ -609,10 +638,10 @@ export default function ProvisionPage() {
                   </div>
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="admin-password">Temporary Password *</Label>
+                      <Label htmlFor="sa-password">SuperAdmin Password *</Label>
                       <button
                         type="button"
-                        onClick={generateTempPassword}
+                        onClick={() => generateTempPassword("superadmin")}
                         className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline cursor-pointer"
                       >
                         <Wand2 className="h-3 w-3" />
@@ -622,27 +651,27 @@ export default function ProvisionPage() {
                     <div className="relative">
                       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
-                        id="admin-password"
+                        id="sa-password"
                         required
-                        type={showPassword ? "text" : "password"}
+                        type={showSuperAdminPassword ? "text" : "password"}
                         minLength={6}
                         placeholder="Min 6 characters"
-                        value={formData.adminPassword}
+                        value={formData.superAdminPassword}
                         onChange={(e) =>
                           setFormData({
                             ...formData,
-                            adminPassword: e.target.value,
+                            superAdminPassword: e.target.value,
                           })
                         }
                         className="pl-9 pr-9"
                       />
                       <button
                         type="button"
-                        onClick={() => setShowPassword((s) => !s)}
+                        onClick={() => setShowSuperAdminPassword((s) => !s)}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                         tabIndex={-1}
                       >
-                        {showPassword ? (
+                        {showSuperAdminPassword ? (
                           <EyeOff className="h-4 w-4" />
                         ) : (
                           <Eye className="h-4 w-4" />
@@ -651,6 +680,88 @@ export default function ProvisionPage() {
                     </div>
                   </div>
                 </div>
+
+                <Separator />
+
+                <div className="flex items-center justify-between gap-4 p-3 rounded-lg border bg-muted/20">
+                  <div>
+                    <p className="text-xs font-medium">
+                      Also seed an initial Organization Admin (Optional)
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Org SuperAdmins can create and manage admins anytime inside the organization portal.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={createInitialAdmin}
+                    onCheckedChange={setCreateInitialAdmin}
+                  />
+                </div>
+
+                {createInitialAdmin && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="admin-email">Initial Admin Email *</Label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="admin-email"
+                          required={createInitialAdmin}
+                          type="email"
+                          placeholder="admin@school.edu.bd"
+                          value={formData.adminEmail}
+                          onChange={(e) =>
+                            setFormData({ ...formData, adminEmail: e.target.value })
+                          }
+                          className="pl-9"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="admin-password">Admin Password *</Label>
+                        <button
+                          type="button"
+                          onClick={() => generateTempPassword("admin")}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline cursor-pointer"
+                        >
+                          <Wand2 className="h-3 w-3" />
+                          Generate
+                        </button>
+                      </div>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="admin-password"
+                          required={createInitialAdmin}
+                          type={showAdminPassword ? "text" : "password"}
+                          minLength={6}
+                          placeholder="Min 6 characters"
+                          value={formData.adminPassword}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              adminPassword: e.target.value,
+                            })
+                          }
+                          className="pl-9 pr-9"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowAdminPassword((s) => !s)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                          tabIndex={-1}
+                        >
+                          {showAdminPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>

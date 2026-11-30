@@ -101,6 +101,22 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [savingPolicy, setSavingPolicy] = useState(false);
   const [savingRbac, setSavingRbac] = useState(false);
+  const [fontSize, setFontSize] = useState<number>(16);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("campusbaba_rms_font_size");
+    if (saved) {
+      const parsed = Math.min(22, Math.max(12, Number(saved) || 16));
+      setFontSize(parsed);
+    }
+  }, []);
+
+  const applyFontSize = (nextSize: number) => {
+    const clamped = Math.min(22, Math.max(12, nextSize));
+    setFontSize(clamped);
+    document.documentElement.style.fontSize = `${clamped}px`;
+    localStorage.setItem("campusbaba_rms_font_size", String(clamped));
+  };
 
   const [policy, setPolicy] = useState({
     enforceHostOnlyResolution: false,
@@ -889,7 +905,7 @@ export default function SettingsPage() {
               Mode.
             </CardDescription>
           </CardHeader>
-          <CardContent className="pt-5">
+          <CardContent className="pt-5 space-y-6">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs font-semibold">Interface Color Scheme</p>
@@ -911,6 +927,35 @@ export default function SettingsPage() {
                   >
                     <Icon className="h-3.5 w-3.5 mr-1.5" />
                     {label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <Separator />
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold">Interface Font Size ({fontSize}px)</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Adjust global typography scale across all RMS tables and panels
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { label: "Small (14px)", size: 14 },
+                  { label: "Default (16px)", size: 16 },
+                  { label: "Large (18px)", size: 18 },
+                  { label: "XL (20px)", size: 20 },
+                ].map((p) => (
+                  <Button
+                    key={p.size}
+                    variant={fontSize === p.size ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => applyFontSize(p.size)}
+                    className="h-8 text-xs"
+                  >
+                    {p.label}
                   </Button>
                 ))}
               </div>

@@ -19,6 +19,9 @@ import {
   getGlobalNotices,
   updateGlobalNotice,
   deleteGlobalNotice,
+  createTenantAdminFromRms,
+  updateTenantAdminFromRms,
+  deleteTenantAdminFromRms,
 } from "../controllers/superAdminController";
 import {
   getPlatformGovernanceOverview,
@@ -73,6 +76,11 @@ router.post("/tenants/:id/activate", activateTenant);
 router.post("/tenants/:id/export", exportTenant);
 router.post("/tenants/:id/impersonate", impersonateTenant);
 router.delete("/tenants/:id", deleteTenant);
+
+// Organization SuperAdmin & Admin Management (Master Setup & Easy ID/Pass Reset)
+router.post("/tenants/:id/admins", createTenantAdminFromRms);
+router.put("/tenants/:id/admins/:userId", updateTenantAdminFromRms);
+router.delete("/tenants/:id/admins/:userId", deleteTenantAdminFromRms);
 
 // Global Notices
 router.get("/notices", getGlobalNotices);
