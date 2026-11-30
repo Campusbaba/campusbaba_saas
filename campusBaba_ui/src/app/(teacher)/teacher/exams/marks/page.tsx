@@ -16,6 +16,7 @@ import { ClassRoom, Student } from "@/types/viewModels";
 import { toast } from "@/lib/toast";
 import { Save, CheckCircle2, XCircle, Loader2, ClipboardList } from "lucide-react";
 import api from "@/lib/axios";
+import { computeGrade, computeGradePoint } from "@/utils/computeExamGrade";
 import { useTranslation } from "react-i18next";
 
 type MarkRow = {
@@ -204,6 +205,26 @@ export default function TeacherExamMarksPage() {
                     className="h-8 text-xs w-24"
                 />
             ),
+        },
+        {
+            id: "gpa5", header: "Grade & 5.00 GPA",
+            cell: ({ row: { original: r } }) => {
+                if (isNaN(r.marksNum)) return <span className="text-xs text-muted-foreground">—</span>;
+                const total = selectedExam?.totalMarks ?? 100;
+                const grade = computeGrade(r.marksNum, total);
+                const gp = computeGradePoint(r.marksNum, total);
+                return (
+                    <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded ${
+                        gp >= 5.0
+                            ? "bg-emerald-100 text-emerald-800"
+                            : gp > 0
+                            ? "bg-blue-50 text-blue-700"
+                            : "bg-rose-50 text-rose-700"
+                    }`}>
+                        {grade} ({gp.toFixed(2)} / 5.00)
+                    </span>
+                );
+            },
         },
         {
             id: "remarks", accessorKey: "remarks", header: t("teacherPortal.examMarks.remarksHeader"),

@@ -24,6 +24,14 @@ import {
   deleteTenantAdminFromRms,
 } from "../controllers/superAdminController";
 import {
+  getPaymentSettings,
+  updatePaymentSettings,
+  listPayments,
+  approvePayment,
+  rejectPayment,
+  controlTrial,
+} from "../controllers/billingController";
+import {
   getPlatformGovernanceOverview,
   updatePlatformSecurityPolicy,
   updateGlobalRolePermissions,
@@ -56,6 +64,13 @@ router.post("/logout", logoutSuperAdmin);
 router.get("/dashboard-stats", getDashboardStats);
 router.get("/audit-logs", getAuditLogs);
 
+// Billing: bKash/Nagad/Rocket numbers + QR, bank accounts, trial length, payment verification
+router.get("/billing/settings", getPaymentSettings);
+router.put("/billing/settings", updatePaymentSettings);
+router.get("/billing/payments", listPayments);
+router.post("/billing/payments/:id/approve", approvePayment);
+router.post("/billing/payments/:id/reject", rejectPayment);
+
 // Plans Management (Fixes P0-11)
 router.post("/plans", upsertPlan);
 
@@ -71,6 +86,7 @@ router.get("/tenants", getTenants);
 router.post("/tenants", provisionTenant);
 router.get("/tenants/:id/details", getTenantDetails);
 router.put("/tenants/:id", updateTenant);
+router.post("/tenants/:id/trial", controlTrial);
 router.post("/tenants/:id/suspend", suspendTenant);
 router.post("/tenants/:id/activate", activateTenant);
 router.post("/tenants/:id/export", exportTenant);

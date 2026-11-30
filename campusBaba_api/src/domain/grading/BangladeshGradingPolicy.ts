@@ -5,18 +5,22 @@
 export interface GradeBand {
   minPct: number;
   maxPct: number;
-  letter: "A+" | "A" | "A-" | "B" | "C" | "D" | "F";
+  letter: "A+" | "A" | "A-" | "B" | "C" | "D" | "F" | string;
   gp: number;
+  minPercentage?: number;
+  maxPercentage?: number;
+  letterGrade?: string;
+  gradePoint?: number;
 }
 
 export const BD_BOARD_GRADE_BANDS: GradeBand[] = [
-  { minPct: 80, maxPct: 100, letter: "A+", gp: 5.0 },
-  { minPct: 70, maxPct: 79.9999, letter: "A", gp: 4.0 },
-  { minPct: 60, maxPct: 69.9999, letter: "A-", gp: 3.5 },
-  { minPct: 50, maxPct: 59.9999, letter: "B", gp: 3.0 },
-  { minPct: 40, maxPct: 49.9999, letter: "C", gp: 2.0 },
-  { minPct: 33, maxPct: 39.9999, letter: "D", gp: 1.0 },
-  { minPct: 0, maxPct: 32.9999, letter: "F", gp: 0.0 },
+  { minPct: 80, maxPct: 100, letter: "A+", gp: 5.0, minPercentage: 80, maxPercentage: 100, letterGrade: "A+", gradePoint: 5.0 },
+  { minPct: 70, maxPct: 79.9999, letter: "A", gp: 4.0, minPercentage: 70, maxPercentage: 79, letterGrade: "A", gradePoint: 4.0 },
+  { minPct: 60, maxPct: 69.9999, letter: "A-", gp: 3.5, minPercentage: 60, maxPercentage: 69, letterGrade: "A-", gradePoint: 3.5 },
+  { minPct: 50, maxPct: 59.9999, letter: "B", gp: 3.0, minPercentage: 50, maxPercentage: 59, letterGrade: "B", gradePoint: 3.0 },
+  { minPct: 40, maxPct: 49.9999, letter: "C", gp: 2.0, minPercentage: 40, maxPercentage: 49, letterGrade: "C", gradePoint: 2.0 },
+  { minPct: 33, maxPct: 39.9999, letter: "D", gp: 1.0, minPercentage: 33, maxPercentage: 39, letterGrade: "D", gradePoint: 1.0 },
+  { minPct: 0, maxPct: 32.9999, letter: "F", gp: 0.0, minPercentage: 0, maxPercentage: 32, letterGrade: "F", gradePoint: 0.0 },
 ];
 
 export interface SubjectScoreInput {

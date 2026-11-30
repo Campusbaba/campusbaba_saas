@@ -1,4 +1,5 @@
 import { AdminSidebar } from "@/components/layout/AdminSidebar";
+import { SubscriptionBanner } from "@/components/layout/SubscriptionBanner";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -6,7 +7,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <SidebarProvider>
             <AdminSidebar />
             <SidebarInset className="flex flex-col min-w-0 bg-background">
-                {children}
+                <SubscriptionBanner>{children}</SubscriptionBanner>
             </SidebarInset>
         </SidebarProvider>
     );

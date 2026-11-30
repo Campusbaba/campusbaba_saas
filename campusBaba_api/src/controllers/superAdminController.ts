@@ -119,6 +119,8 @@ export const provisionTenant = async (req: Request, res: Response) => {
       superAdminName,
       adminEmail,
       adminPassword,
+      startInTrial,
+      trialDays,
     } = req.body;
 
     const primarySuperAdminEmail = superAdminEmail || adminEmail;
@@ -149,10 +151,20 @@ export const provisionTenant = async (req: Request, res: Response) => {
         .json({ success: false, message: "Subdomain already in use" });
     }
 
+    const useTrial = Boolean(startInTrial);
+    const effectiveTrialDays =
+      trialDays !== undefined
+        ? Math.max(1, Number(trialDays))
+        : container.billing.getSettings().trialDays || 7;
+
     const tenant = await Tenant.create({
       name,
       subdomain: normalizedSubdomain,
       billingPlan: plan.code,
+      subscriptionStatus: useTrial ? "trialing" : "active",
+      trialEndsAt: useTrial
+        ? new Date(Date.now() + effectiveTrialDays * 24 * 60 * 60 * 1000)
+        : undefined,
       maxStudents: maxStudents !== undefined ? Number(maxStudents) : plan.maxStudents,
       maxGuardians: maxGuardians !== undefined ? Number(maxGuardians) : plan.maxGuardians,
       maxTeachers: maxTeachers !== undefined ? Number(maxTeachers) : plan.maxTeachers,

@@ -1755,6 +1755,218 @@ async function main() {
         );
       }
     );
+
+    await runTest(
+      "HTTP-Integration (Self-Service SaaS Stepper Onboarding, 7-Day Trial, RMS Trial Control & bKash/QR/Bank Billing)",
+      "User creates own org with settings -> gets 1-week trial -> RMS expires trial -> 402 blocks usage -> user pays via bKash QR/No -> RMS approves & activates",
+      async () => {
+        // 1. Check subdomain availability & public plans
+        const slugRes = await httpRequest(port, {
+          method: "GET",
+          path: "/api/v1/public/check-subdomain/sunrisecoaching",
+        });
+        assert.strictEqual(slugRes.status, 200);
+        assert.strictEqual(slugRes.body.data.available, true);
+
+        const plansRes = await httpRequest(port, {
+          method: "GET",
+          path: "/api/v1/public/plans",
+        });
+        assert.strictEqual(plansRes.status, 200);
+        assert.strictEqual(plansRes.body.data.trialDays, 7);
+        assert.ok(plansRes.body.data.plans.length >= 3);
+
+        // 2. Self-service signup via onboarding stepper
+        const signupRes = await httpRequest(port, {
+          method: "POST",
+          path: "/api/v1/public/signup",
+          body: {
+            account: {
+              fullName: "Tariqul Islam",
+              email: "tariq@sunrisecoaching.com",
+              password: "TrialPassword#2026",
+            },
+            organization: {
+              name: "Sunrise Coaching & Model School",
+              institutionType: "coaching",
+              subdomain: "sunrisecoaching",
+              phone: "+8801711009988",
+              address: "Dhanmondi, Dhaka",
+            },
+            planCode: "sme_coaching",
+            settings: {
+              gradingScheme: "gpa5",
+              language: "bn",
+              weekendDays: ["friday"],
+              features: {
+                coachingBatches: true,
+                gpa5Grading: true,
+                onlinePayments: true,
+                sms: true,
+                library: false,
+              },
+            },
+          },
+        });
+        assert.strictEqual(signupRes.status, 201);
+        assert.strictEqual(signupRes.body.data.subdomain, "sunrisecoaching");
+        assert.strictEqual(signupRes.body.data.trialDays, 7);
+
+        // 3. Login as self-created Org SuperAdmin during 7-day trial
+        const saLogin = await httpRequest(port, {
+          method: "POST",
+          path: "/api/v1/auth/login",
+          headers: { "x-tenant-id": "sunrisecoaching" },
+          body: {
+            email: "tariq@sunrisecoaching.com",
+            password: "TrialPassword#2026",
+          },
+        });
+        assert.strictEqual(saLogin.status, 200);
+        const orgToken = saLogin.body.data.token;
+        assert.strictEqual(saLogin.body.data.user.role, "superadmin");
+
+        // 4. Org works normally during 1-week trial & billing overview shows trialing + bKash QR
+        const stuTrialRes = await httpRequest(port, {
+          method: "GET",
+          path: "/api/v1/students",
+          headers: {
+            "x-tenant-id": "sunrisecoaching",
+            Authorization: `Bearer ${orgToken}`,
+          },
+        });
+        assert.strictEqual(stuTrialRes.status, 200);
+
+        // 5. RMS updates bKash number, QR code & Bank account settings
+        const rmsToken = jwt.sign(
+          { id: "sa-root-1", email: "root@campusbaba.com", role: "superadmin" },
+          globalAppContainer.config.auth.accessSecret,
+          { expiresIn: "1h" }
+        );
+        const customQr =
+          "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+        const updateBillingRes = await httpRequest(port, {
+          method: "PUT",
+          path: "/api/v1/superadmin/billing/settings",
+          headers: { Authorization: `Bearer ${rmsToken}` },
+          body: {
+            trialDays: 7,
+            instructions: "Pay via bKash QR or City Bank and submit TrxID",
+            wallets: [
+              {
+                id: "bkash-rms-1",
+                provider: "bkash",
+                number: "01799887766",
+                accountType: "merchant",
+                label: "CampusBaba Official bKash QR",
+                qrImageDataUrl: customQr,
+                isActive: true,
+              },
+            ],
+            banks: [
+              {
+                id: "bank-rms-1",
+                bankName: "Dutch-Bangla Bank PLC",
+                accountName: "CampusBaba SaaS Ltd.",
+                accountNumber: "110220330440",
+                branch: "Motijheel Branch",
+                routingNumber: "090271234",
+                isActive: true,
+              },
+            ],
+          },
+        });
+        assert.strictEqual(updateBillingRes.status, 200);
+
+        const overviewRes = await httpRequest(port, {
+          method: "GET",
+          path: "/api/v1/billing/overview",
+          headers: {
+            "x-tenant-id": "sunrisecoaching",
+            Authorization: `Bearer ${orgToken}`,
+          },
+        });
+        assert.strictEqual(overviewRes.status, 200);
+        assert.strictEqual(overviewRes.body.data.status, "trialing");
+        assert.strictEqual(
+          overviewRes.body.data.paymentInfo.wallets[0].number,
+          "01799887766"
+        );
+        assert.strictEqual(
+          overviewRes.body.data.paymentInfo.wallets[0].qrImageDataUrl,
+          customQr
+        );
+        assert.strictEqual(
+          overviewRes.body.data.paymentInfo.banks[0].bankName,
+          "Dutch-Bangla Bank PLC"
+        );
+
+        // 6. RMS expires the organization's trial mode immediately
+        const expireRes = await httpRequest(port, {
+          method: "POST",
+          path: "/api/v1/superadmin/tenants/sunrisecoaching/trial",
+          headers: { Authorization: `Bearer ${rmsToken}` },
+          body: { action: "expire" },
+        });
+        assert.strictEqual(expireRes.status, 200);
+        assert.strictEqual(expireRes.body.data.subscriptionStatus, "past_due");
+
+        // 7. Expired trial blocks normal organization routes with 402 SUBSCRIPTION_EXPIRED
+        const blockedRes = await httpRequest(port, {
+          method: "GET",
+          path: "/api/v1/students",
+          headers: {
+            "x-tenant-id": "sunrisecoaching",
+            Authorization: `Bearer ${orgToken}`,
+          },
+        });
+        assert.strictEqual(blockedRes.status, 402);
+        assert.strictEqual(blockedRes.body.code, "SUBSCRIPTION_EXPIRED");
+
+        // 8. Billing & Subscription panel remains accessible so org can submit bKash TrxID
+        const submitPayRes = await httpRequest(port, {
+          method: "POST",
+          path: "/api/v1/billing/payments",
+          headers: {
+            "x-tenant-id": "sunrisecoaching",
+            Authorization: `Bearer ${orgToken}`,
+          },
+          body: {
+            planCode: "sme_coaching",
+            months: 3,
+            amountBdt: 450,
+            method: "bkash-rms-1",
+            senderNumber: "01711009988",
+            trxId: "BKA2026SUNRISE",
+            note: "3 months renewal via bKash QR",
+          },
+        });
+        assert.strictEqual(submitPayRes.status, 201);
+        const submissionId = submitPayRes.body.data.id;
+        assert.strictEqual(submitPayRes.body.data.status, "pending");
+
+        // 9. RMS approves the bKash payment -> subscription becomes active!
+        const approveRes = await httpRequest(port, {
+          method: "POST",
+          path: `/api/v1/superadmin/billing/payments/${submissionId}/approve`,
+          headers: { Authorization: `Bearer ${rmsToken}` },
+          body: { note: "bKash TrxID verified by RMS" },
+        });
+        assert.strictEqual(approveRes.status, 200);
+        assert.strictEqual(approveRes.body.data.status, "approved");
+
+        // 10. Organization now has active subscription and full access is restored
+        const unblockedRes = await httpRequest(port, {
+          method: "GET",
+          path: "/api/v1/students",
+          headers: {
+            "x-tenant-id": "sunrisecoaching",
+            Authorization: `Bearer ${orgToken}`,
+          },
+        });
+        assert.strictEqual(unblockedRes.status, 200);
+      }
+    );
   } finally {
     server.close();
   }

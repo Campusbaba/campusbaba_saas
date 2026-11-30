@@ -68,6 +68,12 @@ export interface TenantLifecycleRecord {
   exportedAt?: Date;
   retentionUntil?: Date;
   purgedAt?: Date;
+  /** Free-trial end (set for self-service signups). */
+  trialEndsAt?: Date;
+  /** End of the current paid period; undefined = no expiry (platform-comped). */
+  currentPeriodEnd?: Date;
+  /** Institution profile captured during self-service onboarding. */
+  profile?: Record<string, unknown>;
   createdAt: Date;
 }
 
@@ -438,6 +444,9 @@ export class PlatformSaasService {
     guardianMultiStudentAllowed?: boolean;
     institutionType?: TenantLifecycleRecord["institutionType"];
     actorAdminId?: string;
+    subscriptionStatus?: TenantLifecycleRecord["subscriptionStatus"];
+    trialEndsAt?: Date;
+    profile?: Record<string, unknown>;
   }): TenantLifecycleRecord {
     const plan = this.getPlanByCode(input.billingPlan || "campus_connect");
     const id = input.id || this.deps.idGen.newUuid();
@@ -446,7 +455,9 @@ export class PlatformSaasService {
       name: input.name,
       subdomain: input.subdomain.toLowerCase().trim(),
       institutionType: input.institutionType || "school",
-      subscriptionStatus: "active",
+      subscriptionStatus: input.subscriptionStatus ?? "active",
+      trialEndsAt: input.trialEndsAt,
+      profile: input.profile,
       billingPlan: plan.code,
       maxStudents: input.maxStudents ?? plan.maxStudents,
       maxGuardians: input.maxGuardians ?? plan.maxGuardians,

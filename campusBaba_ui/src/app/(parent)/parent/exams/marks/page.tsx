@@ -10,6 +10,7 @@ import { useParents } from "@/hooks/useParents";
 import { useAuth } from "@/hooks/useAuth";
 import { ExamMark, Exam } from "@/types/viewModels";
 import { formatDate } from "@/lib/utils";
+import { computeGrade, computeGradePoint } from "@/utils/computeExamGrade";
 import { useTranslation } from "react-i18next";
 
 export default function ParentExamMarksPage() {
@@ -52,7 +53,21 @@ export default function ParentExamMarksPage() {
             accessorFn: (r) => (r.examId as Exam)?.totalMarks ?? "—",
         },
         { id: "marksObtained", accessorKey: "marksObtained", header: t("parentPortal.examMarks.marksObtainedHeader") },
-        { id: "grade", accessorKey: "grade", header: t("parentPortal.examMarks.gradeHeader") },
+        {
+            id: "grade",
+            accessorKey: "grade",
+            header: "Grade & 5.00 GPA",
+            cell: ({ row: { original: r } }) => {
+                const total = (r.examId as Exam)?.totalMarks ?? 100;
+                const grade = r.grade || computeGrade(r.marksObtained, total);
+                const gp = computeGradePoint(r.marksObtained, total);
+                return (
+                    <span className="font-mono text-xs font-bold">
+                        {grade} ({gp.toFixed(2)} / 5.00)
+                    </span>
+                );
+            },
+        },
         {
             id: "result", header: t("parentPortal.examMarks.resultHeader"),
             accessorFn: (r) => {

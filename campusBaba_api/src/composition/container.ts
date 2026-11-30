@@ -40,6 +40,7 @@ import { InvitationAuthService } from "../application/services/InvitationAuthSer
 import { FileStorageService } from "../application/services/FileStorageService";
 import { BangladeshModulesService } from "../application/services/BangladeshModulesService";
 import { GovernanceControlService } from "../application/services/GovernanceControlService";
+import { BillingService } from "../application/services/BillingService";
 
 export interface AppContainer {
   readonly config: AppConfig;
@@ -62,6 +63,7 @@ export interface AppContainer {
   readonly fileStorage: FileStorageService;
   readonly bdModules: BangladeshModulesService;
   readonly governance: GovernanceControlService;
+  readonly billing: BillingService;
 }
 
 /**
@@ -214,6 +216,7 @@ export function createContainer(cfg: AppConfig = defaultConfig): AppContainer {
     fileStorage,
     bdModules,
     governance,
+    billing: new BillingService({ audit, idGen: idGenerator, clock, platformSaas }),
   });
 }
 

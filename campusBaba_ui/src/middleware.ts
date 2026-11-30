@@ -58,9 +58,9 @@ export const config = {
   matcher: [
     /*
      * Match everything except:
-     * - /login, /register/* (public)
+     * - /login, /register/*, /onboarding (public)
      * - _next static files, api routes, favicon
      */
-    "/((?!login|register|api|_next/static|_next/image|favicon.ico).*)",
+    "/((?!login|register|onboarding|api|_next/static|_next/image|favicon.ico).*)",
   ],
 };

@@ -222,4 +222,43 @@ export const bdApi = {
     const res = await api.post(`/bd/mfs-payments/${paymentId}/verify`, payload);
     return res.data.data;
   },
+
+  // Bangladesh NCTB 5.00 GPA Tabulation & Bangla Marksheet PDF
+  calculateGpaTabulation: async (payload: {
+    studentsScores: Array<{
+      studentId: string;
+      studentName?: string;
+      subjects: Array<{
+        subjectCode: string;
+        subjectName: string;
+        marksObtained: number;
+        totalMarks: number;
+        isFourthSubject?: boolean;
+      }>;
+    }>;
+    enableFourthSubjectBonus?: boolean;
+  }) => {
+    const res = await api.post("/bd/academics/gpa-tabulation", payload);
+    return res.data.data;
+  },
+
+  generateMarksheetPdf: async (payload: {
+    schoolNameBn?: string;
+    studentNameBn: string;
+    studentCode: string;
+    subjects: Array<{
+      subjectCode: string;
+      subjectName: string;
+      marksObtained: number;
+      totalMarks: number;
+      isFourthSubject?: boolean;
+    }>;
+  }) => {
+    const res = await api.post("/bd/academics/marksheet-pdf", payload);
+    return res.data.data as {
+      marksheet: any;
+      pdfBase64: string;
+      mimeType: string;
+    };
+  },
 };

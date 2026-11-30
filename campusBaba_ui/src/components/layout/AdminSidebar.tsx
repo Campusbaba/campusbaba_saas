@@ -94,6 +94,11 @@ export function AdminSidebar() {
             ],
         },
         {
+            labelKey: "Billing & Subscription",
+            href: "/admin/billing",
+            icon: CreditCard,
+        },
+        {
             labelKey: "common.pages.accessControl",
             href: "/admin/settings",
             icon: ShieldCheck,

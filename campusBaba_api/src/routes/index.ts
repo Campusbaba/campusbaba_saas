@@ -19,6 +19,9 @@ import bdModulesRoutes from "./bdModulesRoutes";
 import governanceRoutes from "./governanceRoutes";
 
 import superAdminRoutes from "./superAdminRoutes";
+import publicRoutes from "./publicRoutes";
+import billingRoutes from "./billingRoutes";
+import { subscriptionGate } from "../middlewares/subscriptionGate";
 import { tenantResolver } from "../middlewares/tenantResolver";
 import { authenticate, authorize } from "../middlewares/authMiddleware";
 import { PERMISSIONS } from "../domain/rbac/Permissions";
@@ -28,11 +31,19 @@ const router = Router();
 // Master DB Routes (Protected inside superAdminRoutes via requireSuperAdmin — Fixes P0-1)
 router.use("/superadmin", superAdminRoutes);
 
+// Public self-service onboarding (no tenant context yet)
+router.use("/public", publicRoutes);
+
 // Tenant DB Routes (Requires verified tenant Host / Context — Fixes P0-3)
 router.use(tenantResolver);
+// Expired trial/subscription -> only auth + billing stay reachable (402 otherwise)
+router.use(subscriptionGate);
 
 // Auth & Invitations Routes
 router.use("/auth", authRoutes);
+
+// Billing & Subscription (org admins; reachable even when expired)
+router.use("/billing", authenticate, billingRoutes);
 
 // P0-2 Fix: All Tenant Resource Routes require verified tenant-bound JWT + RBAC Permissions
 router.use("/students", authenticate, studentRoutes);

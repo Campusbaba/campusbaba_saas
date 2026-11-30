@@ -13,9 +13,10 @@ import { useExams } from "@/hooks/useExams";
 import { useExamMarks } from "@/hooks/useExamMarks";
 import { ClassRoom, Student } from "@/types/viewModels";
 import { toast } from "@/lib/toast";
-import { Save, CheckCircle2, XCircle, Loader2, ClipboardList } from "lucide-react";
+import { Save, CheckCircle2, XCircle, Loader2, ClipboardList, FileDown, Award } from "lucide-react";
 import api from "@/lib/axios";
-import { computeGrade } from "@/utils/computeExamGrade";
+import { bdApi } from "@/lib/bdApi";
+import { computeGrade, computeGradePoint } from "@/utils/computeExamGrade";
 import { useTranslation } from "react-i18next";
 
 type MarkRow = {
@@ -36,6 +37,7 @@ type StudentMarkRow = {
     marksNum: number;       // NaN when blank — used for numeric sort
     marksStr: string;       // raw string — used for the Input control
     grade: string;
+    gradePoint: number | null;
     remarks: string;
     status: MarkRow["status"];
     existingId?: string;
@@ -57,7 +59,7 @@ export default function ExamMarksPage() {
 
     const gradeBadge = (grade: string) => (
         <span className={`text-xs font-semibold px-2 py-0.5 rounded ${grade === "A+" || grade === "A" ? "bg-emerald-50 text-emerald-700" :
-            grade === "B" ? "bg-blue-50 text-blue-700" :
+            grade === "A-" || grade === "B" ? "bg-blue-50 text-blue-700" :
                 grade === "C" ? "bg-amber-50 text-amber-700" :
                     grade === "D" ? "bg-orange-50 text-orange-700" :
                         grade === "F" ? "bg-rose-50 text-rose-700" :
@@ -162,8 +164,11 @@ export default function ExamMarksPage() {
             const row = rows[s._id];
             const marksStr = row?.marksObtained ?? "";
             const marksNum = marksStr !== "" ? Number(marksStr) : NaN;
-            const passing = !isNaN(marksNum) && marksNum >= (selectedExam?.passingMarks ?? Infinity);
-            const failing = !isNaN(marksNum) && marksNum < (selectedExam?.passingMarks ?? Infinity);
+            const totalMarks = selectedExam?.totalMarks ?? 100;
+            const computedLetter = !isNaN(marksNum) ? computeGrade(marksNum, totalMarks) : "";
+            const computedGp = !isNaN(marksNum) ? computeGradePoint(marksNum, totalMarks) : null;
+            const passing = !isNaN(marksNum) && marksNum >= (selectedExam?.passingMarks ?? Math.ceil(totalMarks * 0.33));
+            const failing = !isNaN(marksNum) && marksNum < (selectedExam?.passingMarks ?? Math.ceil(totalMarks * 0.33));
             return {
                 _id: s._id,
                 studentId: s.studentId,
@@ -172,7 +177,8 @@ export default function ExamMarksPage() {
                 email: s.email,
                 marksNum,
                 marksStr,
-                grade: row?.grade ?? "",
+                grade: computedLetter || row?.grade || "",
+                gradePoint: computedGp,
                 remarks: row?.remarks ?? "",
                 status: row?.status ?? "evaluated",
                 existingId: row?.existingId,
@@ -216,10 +222,28 @@ export default function ExamMarksPage() {
                 />
             ),
         },
-        // {
-        //     id: "grade", accessorKey: "grade", header: t("exams.grade"),
-        //     cell: ({ getValue }) => gradeBadge(String(getValue() ?? "")),
-        // },
+        {
+            id: "grade", accessorKey: "grade", header: "NCTB Grade",
+            cell: ({ getValue }) => gradeBadge(String(getValue() ?? "")),
+        },
+        {
+            id: "gradePoint", accessorKey: "gradePoint", header: "5.00 GPA (GP)",
+            cell: ({ row: { original: r } }) => (
+                r.gradePoint !== null ? (
+                    <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded ${
+                        r.gradePoint >= 5.0
+                            ? "bg-emerald-100 text-emerald-800"
+                            : r.gradePoint > 0
+                            ? "bg-blue-50 text-blue-700"
+                            : "bg-rose-50 text-rose-700"
+                    }`}>
+                        {r.gradePoint.toFixed(2)} / 5.00
+                    </span>
+                ) : (
+                    <span className="text-xs text-muted-foreground">—</span>
+                )
+            ),
+        },
         {
             id: "remarks", accessorKey: "remarks", header: t("exams.remarks"),
             cell: ({ row: { original: r } }) => (
@@ -317,6 +341,15 @@ export default function ExamMarksPage() {
     const passCount = tableData.filter(r => r.result === "Pass").length;
     const failCount = tableData.filter(r => r.result === "Fail").length;
     const pendingCount = tableData.filter(r => r.marksStr === "").length;
+    const evaluatedRows = tableData.filter(r => r.gradePoint !== null);
+    const aPlusCount = evaluatedRows.filter(r => (r.gradePoint ?? 0) >= 5.0).length;
+    const avgClassGpa =
+        evaluatedRows.length > 0
+            ? (
+                  evaluatedRows.reduce((acc, r) => acc + (r.gradePoint ?? 0), 0) /
+                  evaluatedRows.length
+              ).toFixed(2)
+            : "0.00";
 
     return (
         <>
@@ -374,6 +407,12 @@ export default function ExamMarksPage() {
                             </span>
                             <span className="text-xs bg-amber-50 text-amber-700 px-2 py-1 rounded">
                                 {t("exams.pending")}: <strong>{pendingCount}</strong>
+                            </span>
+                            <span className="text-xs bg-indigo-50 text-indigo-700 px-2 py-1 rounded font-mono">
+                                Class Avg GPA: <strong>{avgClassGpa} / 5.00</strong>
+                            </span>
+                            <span className="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded font-mono">
+                                A+ (5.00 GP): <strong>{aPlusCount}</strong>
                             </span>
                         </div>
                     )}

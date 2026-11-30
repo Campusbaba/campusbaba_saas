@@ -17,19 +17,22 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
+        tenantId: { label: "Tenant ID", type: "text" },
       },
       async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) {
           throw new Error("Please enter email and password");
         }
 
-        let tenantId = process.env.NEXT_PUBLIC_TENANT_ID || "";
+        let tenantId = (credentials?.tenantId || "").trim().toLowerCase();
         if (!tenantId && req?.headers?.host) {
           const hostParts = req.headers.host.split(".");
-          // If domain has 3 parts (e.g. schoolA.example.com)
-          if (hostParts.length >= 3) {
-            tenantId = hostParts[0];
+          if (hostParts.length >= 3 && hostParts[0] !== "www") {
+            tenantId = hostParts[0].split(":")[0];
           }
+        }
+        if (!tenantId) {
+          tenantId = process.env.NEXT_PUBLIC_TENANT_ID || "demo";
         }
 
         try {
@@ -63,7 +66,8 @@ export const authOptions: NextAuthOptions = {
             image: data.data.user.profile.profileImage,
             accessToken: data.data.token,
             profile: data.data.user.profile,
-          };
+            tenantId,
+          } as any;
         } catch (error: any) {
           throw new Error(error.message || "Authentication failed");
         }
@@ -78,12 +82,14 @@ export const authOptions: NextAuthOptions = {
         token.referenceId = user.referenceId;
         token.accessToken = user.accessToken;
         token.profile = user.profile;
+        (token as any).tenantId = (user as any).tenantId;
       }
       if (trigger === "update" && session) {
         if (session.email) token.email = session.email;
         if (session.name) token.name = session.name;
         if (session.accessToken) token.accessToken = session.accessToken;
         if (session.profile) token.profile = session.profile;
+        if ((session as any).tenantId) (token as any).tenantId = (session as any).tenantId;
       }
       return token;
     },
@@ -94,6 +100,7 @@ export const authOptions: NextAuthOptions = {
         session.user.referenceId = token.referenceId as string;
         session.user.accessToken = token.accessToken as string;
         session.user.profile = token.profile as any;
+        (session.user as any).tenantId = (token as any).tenantId as string | undefined;
       }
       return session;
     },

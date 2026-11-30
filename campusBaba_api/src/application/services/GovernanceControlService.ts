@@ -275,9 +275,29 @@ export class GovernanceControlService {
       };
     }
     if (patch.gradingScheme) {
+      const normalizedBands = Array.isArray(patch.gradingScheme.gradeBands)
+        ? patch.gradingScheme.gradeBands.map((b: any) => {
+            const minPct = Number(b.minPercentage ?? b.minPct ?? 0);
+            const maxPct = Number(b.maxPercentage ?? b.maxPct ?? 100);
+            const letter = String(b.letterGrade ?? b.letter ?? "F");
+            const gp = Number(b.gradePoint ?? b.gp ?? 0);
+            return {
+              minPct,
+              maxPct,
+              letter,
+              gp,
+              minPercentage: minPct,
+              maxPercentage: Math.round(maxPct),
+              letterGrade: letter,
+              gradePoint: gp,
+            };
+          })
+        : current.gradingScheme.gradeBands;
+
       current.gradingScheme = {
         ...current.gradingScheme,
         ...patch.gradingScheme,
+        gradeBands: normalizedBands,
       };
     }
     current.updatedAt = new Date();

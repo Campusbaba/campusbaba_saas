@@ -17,12 +17,16 @@ export interface ITenant {
   platformStudentShareBdt: number;
   guardianPortalFree: boolean;
   guardianMultiStudentAllowed: boolean;
+  trialEndsAt?: Date;
+  currentPeriodEnd?: Date;
+  profile?: Record<string, unknown>;
   createdAt: Date;
   updatedAt: Date;
   save(): Promise<ITenant>;
 }
 
 function wrapTenantRecord(rec: any): ITenant {
+  container.billing.evaluate(rec);
   return {
     ...rec,
     id: rec.id,
@@ -70,6 +74,9 @@ export const Tenant = {
       platformStudentShareBdt: input.platformStudentShareBdt,
       guardianPortalFree: input.guardianPortalFree,
       guardianMultiStudentAllowed: input.guardianMultiStudentAllowed,
+      subscriptionStatus: input.subscriptionStatus,
+      trialEndsAt: input.trialEndsAt,
+      profile: input.profile,
     });
     return wrapTenantRecord(rec);
   },

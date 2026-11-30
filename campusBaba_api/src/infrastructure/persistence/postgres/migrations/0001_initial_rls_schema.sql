@@ -113,6 +113,37 @@ CREATE TABLE IF NOT EXISTS platform_invoices (
   updated_at timestamptz NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS platform_payment_settings (
+  id varchar(40) PRIMARY KEY DEFAULT 'platform',
+  wallets jsonb NOT NULL DEFAULT '[]'::jsonb,
+  banks jsonb NOT NULL DEFAULT '[]'::jsonb,
+  instructions text NOT NULL DEFAULT '',
+  trial_days integer NOT NULL DEFAULT 7 CHECK (trial_days >= 0 AND trial_days <= 90),
+  support_phone varchar(40),
+  support_email varchar(120),
+  updated_at timestamptz NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS platform_payment_submissions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE RESTRICT,
+  tenant_slug varchar(63) NOT NULL,
+  plan_code varchar(50) NOT NULL,
+  months integer NOT NULL DEFAULT 1 CHECK (months IN (1, 3, 6, 12)),
+  amount_bdt numeric(12,2) NOT NULL CHECK (amount_bdt > 0),
+  expected_amount_bdt numeric(12,2) NOT NULL DEFAULT 0.00,
+  method_id varchar(80) NOT NULL,
+  method_label varchar(160) NOT NULL,
+  trx_id varchar(40) NOT NULL,
+  sender_number varchar(30),
+  note text,
+  status varchar(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  review_note text,
+  reviewed_by uuid REFERENCES platform_admins(id) ON DELETE SET NULL,
+  reviewed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS platform_notices (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   title varchar(200) NOT NULL,

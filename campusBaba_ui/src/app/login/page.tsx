@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/lib/toast";
 import schoolImage from "../../../public/images/school-bg.jpg";
-import { Clipboard, Check } from "lucide-react";
+import { Clipboard, Check, Sparkles, ArrowRight, Building2 } from "lucide-react";
 
 const batchInfo = {
     batchName: "English Batch 2026",
@@ -23,16 +24,45 @@ const batchInfo = {
 export default function LoginPage() {
     const router = useRouter();
 
+    const [tenantId, setTenantId] = useState(
+        process.env.NEXT_PUBLIC_TENANT_ID || "demo"
+    );
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [copiedField, setCopiedField] = useState<string | null>(null);
 
+    useEffect(() => {
+        if (typeof window !== "undefined") {
+            const params = new URLSearchParams(window.location.search);
+            const urlTenant = params.get("tenant");
+            const savedTenant = localStorage.getItem("campusbaba_tenant_id");
+            const hostParts = window.location.hostname.split(".");
+            const hostSub =
+                hostParts.length >= 3 && hostParts[0] !== "www" ? hostParts[0] : "";
+            const chosen =
+                urlTenant ||
+                hostSub ||
+                savedTenant ||
+                process.env.NEXT_PUBLIC_TENANT_ID ||
+                "demo";
+            setTenantId(chosen);
+            localStorage.setItem("campusbaba_tenant_id", chosen);
+        }
+    }, []);
+
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
+        const normalizedTenant = tenantId.trim().toLowerCase() || "demo";
+        localStorage.setItem("campusbaba_tenant_id", normalizedTenant);
         try {
-            const result = await signIn("credentials", { email, password, redirect: false });
+            const result = await signIn("credentials", {
+                email,
+                password,
+                tenantId: normalizedTenant,
+                redirect: false,
+            });
             if (result?.error) {
                 toast.error(result.error);
             } else if (result?.ok) {
@@ -86,7 +116,28 @@ export default function LoginPage() {
 
                             <form onSubmit={handleLogin} className="grid gap-4">
                                 <div>
-                                    <Label htmlFor="email">Email</Label>
+                                    <Label htmlFor="tenantId" className="flex items-center justify-between">
+                                        <span>Organization Workspace (Subdomain)</span>
+                                        <span className="text-[11px] font-mono text-slate-400">
+                                            {tenantId || "demo"}.campusbaba.com
+                                        </span>
+                                    </Label>
+                                    <div className="relative mt-1">
+                                        <Building2 className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
+                                        <Input
+                                            id="tenantId"
+                                            type="text"
+                                            placeholder="e.g. demo, dhakamodel, mycoaching"
+                                            className="pl-9 font-mono text-sm"
+                                            value={tenantId}
+                                            onChange={(e) => setTenantId(e.target.value.toLowerCase())}
+                                            required
+                                            disabled={isLoading}
+                                        />
+                                    </div>
+                                </div>
+                                <div>
+                                    <Label htmlFor="email">Email (Login ID)</Label>
                                     <Input id="email" type="email" placeholder="Enter your email"
                                         value={email} onChange={(e) => setEmail(e.target.value)}
                                         required disabled={isLoading} />
@@ -101,6 +152,31 @@ export default function LoginPage() {
                                     {isLoading ? "Signing in..." : "Sign In"}
                                 </Button>
                             </form>
+
+                            {/* Self-Service SaaS Organization Creation CTA */}
+                            <div className="mt-5 rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50 via-sky-50 to-indigo-50 p-4">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div>
+                                        <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-blue-700">
+                                            <Sparkles className="h-3.5 w-3.5" />
+                                            <span>7-Day Free Trial • Self-Service SaaS</span>
+                                        </div>
+                                        <p className="mt-1 text-sm font-semibold text-slate-900">
+                                            Want to launch your own Institution?
+                                        </p>
+                                        <p className="mt-0.5 text-xs text-slate-600">
+                                            Create your organization, configure modules &amp; grading step-by-step, and use it free for 1 week.
+                                        </p>
+                                    </div>
+                                    <Link
+                                        href="/onboarding"
+                                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-800"
+                                    >
+                                        <span>Create Org</span>
+                                        <ArrowRight className="h-3.5 w-3.5" />
+                                    </Link>
+                                </div>
+                            </div>
 
                             <div className="mt-5 text-center text-xs text-slate-500">
                                 <p>CampusBaba - Your Campus Portal</p>

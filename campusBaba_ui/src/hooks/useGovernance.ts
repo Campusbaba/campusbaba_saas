@@ -31,10 +31,14 @@ export interface TenantGovernanceConfig {
     fourthSubjectDeduction: number;
     failIfAnyMandatoryFailed: boolean;
     gradeBands: Array<{
-      minPercentage: number;
-      maxPercentage: number;
-      letterGrade: string;
-      gradePoint: number;
+      minPercentage?: number;
+      maxPercentage?: number;
+      letterGrade?: string;
+      gradePoint?: number;
+      minPct?: number;
+      maxPct?: number;
+      letter?: string;
+      gp?: number;
     }>;
   };
   permissionCatalog: Array<{

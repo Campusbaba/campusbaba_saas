@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useGovernance } from "@/hooks/useGovernance";
 import { OrgAdminsManager } from "@/components/layout/OrgAdminsManager";
+import { bdApi } from "@/lib/bdApi";
+import { toast } from "@/lib/toast";
 import {
   ShieldCheck,
   KeyRound,
@@ -22,7 +24,20 @@ import {
   Lock,
   Sparkles,
   Crown,
+  Calculator,
+  FileDown,
+  RotateCcw,
 } from "lucide-react";
+
+const DEFAULT_GRADE_BANDS = [
+  { minPercentage: 80, maxPercentage: 100, letterGrade: "A+", gradePoint: 5.0 },
+  { minPercentage: 70, maxPercentage: 79, letterGrade: "A", gradePoint: 4.0 },
+  { minPercentage: 60, maxPercentage: 69, letterGrade: "A-", gradePoint: 3.5 },
+  { minPercentage: 50, maxPercentage: 59, letterGrade: "B", gradePoint: 3.0 },
+  { minPercentage: 40, maxPercentage: 49, letterGrade: "C", gradePoint: 2.0 },
+  { minPercentage: 33, maxPercentage: 39, letterGrade: "D", gradePoint: 1.0 },
+  { minPercentage: 0, maxPercentage: 32, letterGrade: "F", gradePoint: 0.0 },
+];
 
 const ROLE_LIST = [
   { key: "employee", label: "Staff / Employee" },
@@ -159,6 +174,20 @@ export default function AdminGovernanceSettingsPage() {
     fourthSubjectDeduction: 2.0,
     failIfAnyMandatoryFailed: true,
   });
+  const [gradeBands, setGradeBands] = useState(DEFAULT_GRADE_BANDS);
+
+  // Interactive 5.00 GPA & 4th-Subject Live Simulator state
+  const [simStudentName, setSimStudentName] = useState("রহিম উদ্দিন (Rahim Uddin)");
+  const [simStudentCode, setSimStudentCode] = useState("STU-2026-01");
+  const [simSubjects, setSimSubjects] = useState([
+    { subjectCode: "BAN-101", subjectName: "Bangla", marksObtained: 84, totalMarks: 100, isFourthSubject: false },
+    { subjectCode: "ENG-102", subjectName: "English", marksObtained: 76, totalMarks: 100, isFourthSubject: false },
+    { subjectCode: "MTH-103", subjectName: "General Mathematics", marksObtained: 92, totalMarks: 100, isFourthSubject: false },
+    { subjectCode: "PHY-104", subjectName: "Physics", marksObtained: 81, totalMarks: 100, isFourthSubject: false },
+    { subjectCode: "CHM-105", subjectName: "Chemistry", marksObtained: 74, totalMarks: 100, isFourthSubject: false },
+    { subjectCode: "HM-106", subjectName: "Higher Math (4th Subject)", marksObtained: 88, totalMarks: 100, isFourthSubject: true },
+  ]);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   const [credForm, setCredForm] = useState({
     capability: "payment" as "payment" | "sms",
@@ -171,20 +200,39 @@ export default function AdminGovernanceSettingsPage() {
   useEffect(() => {
     if (config) {
       setRoleMatrix(config.rolePermissions || {});
-      setFeatureFlags(config.featureFlags);
-      setSecuritySettings(config.securitySettings);
-      setGradingScheme({
-        name: config.gradingScheme.name,
-        maxGpa: config.gradingScheme.maxGpa,
-        enableFourthSubjectBonus: config.gradingScheme.enableFourthSubjectBonus,
-        fourthSubjectDeduction: config.gradingScheme.fourthSubjectDeduction,
-        failIfAnyMandatoryFailed: config.gradingScheme.failIfAnyMandatoryFailed,
-      });
+      if (config.featureFlags) setFeatureFlags(config.featureFlags);
+      if (config.securitySettings) setSecuritySettings(config.securitySettings);
+      if (config.gradingScheme) {
+        setGradingScheme({
+          name: config.gradingScheme.name || "NCTB Standard 5.00 GPA",
+          maxGpa: config.gradingScheme.maxGpa ?? 5.0,
+          enableFourthSubjectBonus:
+            config.gradingScheme.enableFourthSubjectBonus ?? true,
+          fourthSubjectDeduction:
+            config.gradingScheme.fourthSubjectDeduction ?? 2.0,
+          failIfAnyMandatoryFailed:
+            config.gradingScheme.failIfAnyMandatoryFailed ?? true,
+        });
+        if (
+          Array.isArray(config.gradingScheme.gradeBands) &&
+          config.gradingScheme.gradeBands.length > 0
+        ) {
+          setGradeBands(
+            config.gradingScheme.gradeBands.map((b) => ({
+              minPercentage: Number(b.minPercentage ?? b.minPct ?? 0),
+              maxPercentage: Math.round(Number(b.maxPercentage ?? b.maxPct ?? 100)),
+              letterGrade: String(b.letterGrade ?? b.letter ?? "F"),
+              gradePoint: Number(b.gradePoint ?? b.gp ?? 0),
+            }))
+          );
+        }
+      }
     }
   }, [config]);
 
   const showToast = (msg: string) => {
     setStatusBanner(msg);
+    toast.success(msg);
     setTimeout(() => setStatusBanner(null), 4000);
   };
 
@@ -198,45 +246,139 @@ export default function AdminGovernanceSettingsPage() {
   };
 
   const handleSaveRbac = async () => {
-    await updateConfig({ rolePermissions: roleMatrix });
-    showToast(
-      `Role permissions saved for ${config?.tenantId || "Institution"}. Changes are active immediately!`
-    );
+    try {
+      await updateConfig({ rolePermissions: roleMatrix });
+      showToast(
+        `Role permissions saved for ${config?.tenantId || "Institution"}. Changes are active immediately!`
+      );
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to save role permissions");
+    }
   };
 
   const handleSaveModulesAndSecurity = async () => {
-    await updateConfig({
-      featureFlags,
-      securitySettings,
-    });
-    showToast("Campus modules and security settings updated live!");
+    try {
+      await updateConfig({
+        featureFlags,
+        securitySettings,
+      });
+      showToast("Campus modules and security settings updated live!");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to save modules and security settings");
+    }
   };
 
   const handleSaveGrading = async () => {
-    if (!config) return;
-    await updateConfig({
-      gradingScheme: {
-        ...config.gradingScheme,
-        ...gradingScheme,
-      },
-    });
-    showToast("5.00 GPA & 4th-Subject grading rules updated live!");
+    try {
+      await updateConfig({
+        gradingScheme: {
+          ...gradingScheme,
+          gradeBands: gradeBands.map((b) => ({
+            minPercentage: Number(b.minPercentage),
+            maxPercentage: Number(b.maxPercentage),
+            letterGrade: b.letterGrade,
+            gradePoint: Number(b.gradePoint),
+            minPct: Number(b.minPercentage),
+            maxPct: Number(b.maxPercentage),
+            letter: b.letterGrade,
+            gp: Number(b.gradePoint),
+          })),
+        },
+      });
+      showToast("5.00 GPA & 4th-Subject grading rules updated live!");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to save 5.00 GPA grading rules");
+    }
   };
 
   const handleSaveGatewayCredentials = async () => {
-    await saveCredentials({
-      capability: credForm.capability,
-      providerCode: credForm.providerCode,
-      secrets: {
-        apiKey: credForm.apiKey,
-        apiSecret: credForm.apiSecret,
-        merchantNumber: credForm.merchantNumber,
-      },
-    });
-    setCredForm({ ...credForm, apiKey: "", apiSecret: "" });
-    showToast(
-      `Encrypted ${credForm.providerCode.toUpperCase()} credentials stored in AES-256-GCM vault!`
-    );
+    try {
+      await saveCredentials({
+        capability: credForm.capability,
+        providerCode: credForm.providerCode,
+        secrets: {
+          apiKey: credForm.apiKey,
+          apiSecret: credForm.apiSecret,
+          merchantNumber: credForm.merchantNumber,
+        },
+      });
+      setCredForm({ ...credForm, apiKey: "", apiSecret: "" });
+      showToast(
+        `Encrypted ${credForm.providerCode.toUpperCase()} credentials stored in AES-256-GCM vault!`
+      );
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to save gateway credentials");
+    }
+  };
+
+  // Live 5.00 GPA calculation using current gradeBands & 4th-subject rules
+  const evalSimBand = (marks: number, total: number) => {
+    const pct = total > 0 ? Math.max(0, Math.min(100, (marks / total) * 100)) : 0;
+    for (const b of gradeBands) {
+      if (pct >= b.minPercentage && pct <= b.maxPercentage + 0.9999) {
+        return { pct, letter: b.letterGrade, gp: Number(b.gradePoint) };
+      }
+    }
+    return { pct, letter: "F", gp: 0 };
+  };
+
+  const evaluatedSimSubjects = simSubjects.map((s) => ({
+    ...s,
+    ...evalSimBand(s.marksObtained, s.totalMarks),
+  }));
+  const mandatorySubs = evaluatedSimSubjects.filter((s) => !s.isFourthSubject);
+  const fourthSub = evaluatedSimSubjects.find((s) => s.isFourthSubject);
+  const failedMandatory = mandatorySubs.filter((s) => s.gp <= 0).length;
+  const mandatoryGpSum = mandatorySubs.reduce((acc, s) => acc + s.gp, 0);
+  const mandatoryCount = Math.max(1, mandatorySubs.length);
+  const gpaWithoutFourth =
+     gradingScheme.failIfAnyMandatoryFailed && failedMandatory > 0
+      ? 0
+      : Math.min(gradingScheme.maxGpa, Number((mandatoryGpSum / mandatoryCount).toFixed(2)));
+  const fourthBonus =
+    gradingScheme.enableFourthSubjectBonus &&
+    fourthSub &&
+    fourthSub.gp > gradingScheme.fourthSubjectDeduction
+      ? Number((fourthSub.gp - gradingScheme.fourthSubjectDeduction).toFixed(2))
+      : 0;
+  const finalSimGpa =
+    gradingScheme.failIfAnyMandatoryFailed && failedMandatory > 0
+      ? 0
+      : Math.min(
+          gradingScheme.maxGpa,
+          Number(((mandatoryGpSum + fourthBonus) / mandatoryCount).toFixed(2))
+        );
+
+  const handleDownloadSampleMarksheetPdf = async () => {
+    setDownloadingPdf(true);
+    try {
+      const res = await bdApi.generateMarksheetPdf({
+        studentNameBn: simStudentName,
+        studentCode: simStudentCode,
+        subjects: simSubjects,
+      });
+      if (res?.pdfBase64) {
+        const byteChars = atob(res.pdfBase64);
+        const byteNumbers = new Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) {
+          byteNumbers[i] = byteChars.charCodeAt(i);
+        }
+        const blob = new Blob([new Uint8Array(byteNumbers)], {
+          type: res.mimeType || "application/pdf",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Marksheet_${simStudentCode}_GPA_${finalSimGpa.toFixed(2)}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast.success("Official 5.00 GPA Bangla Marksheet PDF downloaded!");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to generate marksheet PDF");
+    } finally {
+      setDownloadingPdf(false);
+    }
   };
 
   return (
@@ -647,28 +789,254 @@ export default function AdminGovernanceSettingsPage() {
               </div>
 
               <div className="rounded-lg border border-border overflow-hidden">
+                <div className="flex items-center justify-between bg-muted/40 px-4 py-2.5 border-b border-border">
+                  <span className="text-xs font-semibold">
+                    Editable 5.00 GPA Grade Scale &amp; Grade Points (GP)
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs"
+                    onClick={() => {
+                      setGradeBands(DEFAULT_GRADE_BANDS);
+                      toast.success("Reset to Bangladesh NCTB 5.00 GPA standard");
+                    }}
+                  >
+                    <RotateCcw size={12} className="mr-1.5" />
+                    Reset NCTB 5.00 Standard
+                  </Button>
+                </div>
                 <Table className="text-xs">
                   <TableHeader className="bg-muted/50">
                     <TableRow>
-                      <TableHead className="h-9">Marks Range (%)</TableHead>
+                      <TableHead className="h-9">Min Marks (%)</TableHead>
+                      <TableHead className="h-9">Max Marks (%)</TableHead>
                       <TableHead className="h-9">Letter Grade</TableHead>
-                      <TableHead className="h-9">Grade Point (GP)</TableHead>
+                      <TableHead className="h-9">Grade Point (GP / 5.00)</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {(config?.gradingScheme.gradeBands || []).map((b, idx) => (
+                    {gradeBands.map((b, idx) => (
                       <TableRow key={idx}>
-                        <TableCell className="py-2.5 font-mono">
-                          {b.minPercentage}% – {b.maxPercentage}%
+                        <TableCell className="py-2">
+                          <Input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={b.minPercentage}
+                            onChange={(e) =>
+                              setGradeBands((prev) =>
+                                prev.map((row, i) =>
+                                  i === idx
+                                    ? { ...row, minPercentage: Number(e.target.value) }
+                                    : row
+                                )
+                              )
+                            }
+                            className="h-8 w-24 font-mono text-xs"
+                          />
                         </TableCell>
-                        <TableCell className="py-2.5 font-bold">{b.letterGrade}</TableCell>
-                        <TableCell className="py-2.5 font-mono">
-                          {b.gradePoint.toFixed(2)}
+                        <TableCell className="py-2">
+                          <Input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={b.maxPercentage}
+                            onChange={(e) =>
+                              setGradeBands((prev) =>
+                                prev.map((row, i) =>
+                                  i === idx
+                                    ? { ...row, maxPercentage: Number(e.target.value) }
+                                    : row
+                                )
+                              )
+                            }
+                            className="h-8 w-24 font-mono text-xs"
+                          />
+                        </TableCell>
+                        <TableCell className="py-2">
+                          <Input
+                            value={b.letterGrade}
+                            onChange={(e) =>
+                              setGradeBands((prev) =>
+                                prev.map((row, i) =>
+                                  i === idx ? { ...row, letterGrade: e.target.value } : row
+                                )
+                              )
+                            }
+                            className="h-8 w-20 font-bold text-xs"
+                          />
+                        </TableCell>
+                        <TableCell className="py-2">
+                          <Input
+                            type="number"
+                            step="0.25"
+                            min={0}
+                            max={5}
+                            value={b.gradePoint}
+                            onChange={(e) =>
+                              setGradeBands((prev) =>
+                                prev.map((row, i) =>
+                                  i === idx
+                                    ? { ...row, gradePoint: Number(e.target.value) }
+                                    : row
+                                )
+                              )
+                            }
+                            className="h-8 w-24 font-mono font-bold text-xs"
+                          />
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
+              </div>
+
+              {/* Interactive 5.00 GPA & 4th-Subject Live Simulator & Bangla Marksheet PDF Tester */}
+              <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-4 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold flex items-center gap-2">
+                      <Calculator size={16} className="text-blue-600" />
+                      Interactive 5.00 GPA &amp; 4th-Subject Bonus Live Calculator
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Test your 5.00 GPA grading rules and 4th-subject bonus in real time, and download an official Bangla 5.00 GPA Marksheet PDF.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleDownloadSampleMarksheetPdf}
+                    disabled={downloadingPdf}
+                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                  >
+                    <FileDown size={14} className="mr-1.5" />
+                    {downloadingPdf
+                      ? "Generating PDF..."
+                      : "Download 5.00 GPA Marksheet PDF"}
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div className="rounded-lg border bg-background p-3">
+                    <span className="text-[11px] text-muted-foreground">
+                      GPA Without 4th Subject
+                    </span>
+                    <p className="text-xl font-extrabold font-mono">
+                      {gpaWithoutFourth.toFixed(2)} / {gradingScheme.maxGpa.toFixed(2)}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border bg-background p-3">
+                    <span className="text-[11px] text-muted-foreground">
+                      4th-Subject Bonus Points
+                    </span>
+                    <p className="text-xl font-extrabold font-mono text-emerald-600">
+                      +{fourthBonus.toFixed(2)} GP
+                    </p>
+                  </div>
+                  <div className="rounded-lg border bg-background p-3">
+                    <span className="text-[11px] text-muted-foreground">
+                      Final Term GPA (Capped at 5.00)
+                    </span>
+                    <p
+                      className={`text-xl font-extrabold font-mono ${
+                        finalSimGpa > 0 ? "text-blue-600" : "text-rose-600"
+                      }`}
+                    >
+                      {finalSimGpa.toFixed(2)} ({finalSimGpa >= 5 ? "A+" : finalSimGpa >= 4 ? "A" : finalSimGpa >= 3.5 ? "A-" : finalSimGpa >= 3 ? "B" : finalSimGpa >= 2 ? "C" : finalSimGpa >= 1 ? "D" : "F"})
+                    </p>
+                  </div>
+                  <div className="rounded-lg border bg-background p-3">
+                    <span className="text-[11px] text-muted-foreground">
+                      Term Result Status
+                    </span>
+                    <p className="mt-1">
+                      <Badge
+                        className={
+                          finalSimGpa > 0
+                            ? "bg-emerald-600 text-white"
+                            : "bg-rose-600 text-white"
+                        }
+                      >
+                        {finalSimGpa > 0
+                          ? "PASSED"
+                          : `FAILED (${failedMandatory} Mandatory F)`}
+                      </Badge>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-lg border bg-background overflow-hidden">
+                  <Table className="text-xs">
+                    <TableHeader className="bg-muted/40">
+                      <TableRow>
+                        <TableHead className="h-8">Subject</TableHead>
+                        <TableHead className="h-8">Type</TableHead>
+                        <TableHead className="h-8">Marks Obtained (out of 100)</TableHead>
+                        <TableHead className="h-8">Letter Grade</TableHead>
+                        <TableHead className="h-8">Grade Point (GP)</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {evaluatedSimSubjects.map((sub, sIdx) => (
+                        <TableRow key={sub.subjectCode}>
+                          <TableCell className="py-2 font-medium">
+                            {sub.subjectName}
+                          </TableCell>
+                          <TableCell className="py-2">
+                            <Badge
+                              variant={sub.isFourthSubject ? "secondary" : "outline"}
+                              className="text-[10px]"
+                            >
+                              {sub.isFourthSubject ? "4th Optional" : "Mandatory"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="py-2">
+                            <Input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={sub.marksObtained}
+                              onChange={(e) =>
+                                setSimSubjects((prev) =>
+                                  prev.map((row, i) =>
+                                    i === sIdx
+                                      ? {
+                                          ...row,
+                                          marksObtained: Math.max(
+                                            0,
+                                            Math.min(100, Number(e.target.value) || 0)
+                                          ),
+                                        }
+                                      : row
+                                  )
+                                )
+                              }
+                              className="h-7 w-24 font-mono text-xs"
+                            />
+                          </TableCell>
+                          <TableCell className="py-2 font-bold">
+                            <Badge
+                              variant={sub.letter === "F" ? "destructive" : "outline"}
+                            >
+                              {sub.letter}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="py-2 font-mono font-bold">
+                            {sub.gp.toFixed(2)}
+                            {sub.isFourthSubject && gradingScheme.enableFourthSubjectBonus && (
+                              <span className="ml-2 text-[10px] text-emerald-600">
+                                (Bonus: +{Math.max(0, sub.gp - gradingScheme.fourthSubjectDeduction).toFixed(2)})
+                              </span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
               </div>
             </CardContent>
           </Card>

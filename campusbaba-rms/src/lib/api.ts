@@ -270,4 +270,73 @@ export async function deleteGlobalNotice(id: string) {
   return res.data;
 }
 
+// ─── SaaS Billing, bKash/QR/Bank Settings, Payment Approvals & Trial Control ───
+export async function getBillingSettings() {
+  const res = await api.get("/superadmin/billing/settings");
+  return res.data;
+}
+
+export async function updateBillingSettings(data: {
+  wallets?: Array<{
+    id?: string;
+    provider: "bkash" | "nagad" | "rocket";
+    number: string;
+    accountType: "personal" | "merchant" | "agent";
+    label?: string;
+    qrImageDataUrl?: string;
+    isActive?: boolean;
+  }>;
+  banks?: Array<{
+    id?: string;
+    bankName: string;
+    accountName: string;
+    accountNumber: string;
+    branch?: string;
+    routingNumber?: string;
+    isActive?: boolean;
+  }>;
+  instructions?: string;
+  trialDays?: number;
+  supportPhone?: string;
+  supportEmail?: string;
+}) {
+  const res = await api.put("/superadmin/billing/settings", data);
+  return res.data;
+}
+
+export async function getBillingPayments(
+  status?: "pending" | "approved" | "rejected"
+) {
+  const res = await api.get("/superadmin/billing/payments", {
+    params: status ? { status } : undefined,
+  });
+  return res.data;
+}
+
+export async function approveBillingPayment(id: string, note?: string) {
+  const res = await api.post(`/superadmin/billing/payments/${id}/approve`, {
+    note,
+  });
+  return res.data;
+}
+
+export async function rejectBillingPayment(id: string, note?: string) {
+  const res = await api.post(`/superadmin/billing/payments/${id}/reject`, {
+    note,
+  });
+  return res.data;
+}
+
+export async function controlOrganizationTrial(
+  id: string,
+  action: "extend" | "expire" | "restart" | "activate",
+  days?: number
+) {
+  const res = await api.post(`/superadmin/tenants/${id}/trial`, {
+    action,
+    days,
+  });
+  return res.data;
+}
+
 export default api;

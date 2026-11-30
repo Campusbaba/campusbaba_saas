@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/datatable/DataTable";
 import { ColumnDef } from "@tanstack/react-table";
 import { ExamMark } from "@/types/viewModels";
+import { computeGrade, computeGradePoint } from "@/utils/computeExamGrade";
 
 export default function StudentExamMarksPage() {
     const { t } = useTranslation();
@@ -45,10 +46,19 @@ export default function StudentExamMarksPage() {
             }
         },
         {
-            id: "grade", header: t("studentPortal.examMarks.grade"), accessorKey: "grade",
-            cell: ({ getValue }) => {
-                const grade = String(getValue() || "—");
-                return <Badge variant={grade === "F" ? "destructive" : "outline"}>{grade}</Badge>;
+            id: "grade", header: "NCTB Grade & 5.00 GPA", accessorKey: "grade",
+            cell: ({ row: { original: r } }) => {
+                const total = (r.examId as any)?.totalMarks ?? 100;
+                const grade = r.grade || computeGrade(r.marksObtained, total);
+                const gp = computeGradePoint(r.marksObtained, total);
+                return (
+                    <div className="flex items-center gap-1.5">
+                        <Badge variant={grade === "F" ? "destructive" : "outline"}>{grade}</Badge>
+                        <span className="font-mono text-xs font-bold text-muted-foreground">
+                            ({gp.toFixed(2)} / 5.00)
+                        </span>
+                    </div>
+                );
             }
         },
         { id: "remarks", header: t("studentPortal.examMarks.remarks"), accessorKey: "remarks" },

@@ -114,7 +114,7 @@ export const baseEnvSchema = z.object({
     .string()
     .default("dev-only-refresh-secret-key-at-least-32-chars"),
   JWT_EXPIRES_IN: z.string().default("7d"),
-  ACCESS_TTL: z.string().default("15m"),
+  ACCESS_TTL: z.string().default("7d"),
   REFRESH_TTL: z.string().default("30d"),
   COOKIE_DOMAIN_MODE: z.enum(["host-only"]).default("host-only"),
   APP_ENCRYPTION_KEY: z

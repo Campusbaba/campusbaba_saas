@@ -66,6 +66,7 @@ import {
   createOrganizationAdmin,
   updateOrganizationAdmin,
   deleteOrganizationAdmin,
+  controlOrganizationTrial,
 } from "@/lib/api";
 import { toast } from "sonner";
 
@@ -528,6 +529,119 @@ export default function OrganizationDetailPage() {
           </Button>
         </div>
       </div>
+
+      {/* ─── Trial Mode & Subscription Lifecycle Control (RMS Control Plane) ─── */}
+      <Card className="border-amber-500/30 bg-amber-500/5">
+        <CardContent className="p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Badge
+                variant="outline"
+                className={
+                  tenant.subscriptionStatus === "trialing"
+                    ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                    : tenant.subscriptionStatus === "past_due"
+                    ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                    : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                }
+              >
+                {tenant.subscriptionStatus.toUpperCase()}
+              </Badge>
+              <span className="text-sm font-semibold">
+                Trial &amp; Subscription Lifecycle Control
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {tenant.subscriptionStatus === "trialing" && tenant.trialEndsAt ? (
+                <>
+                  Free trial ends on{" "}
+                  <strong className="text-foreground">
+                    {new Date(tenant.trialEndsAt).toLocaleString()}
+                  </strong>
+                  . You can expire the trial immediately to require bKash/Bank payment, or extend it.
+                </>
+              ) : tenant.subscriptionStatus === "past_due" ? (
+                <>
+                  Trial / subscription is currently <strong className="text-rose-400">EXPIRED (past_due)</strong>. The organization must pay via bKash / QR or Bank, or you can restart/extend their trial here.
+                </>
+              ) : (
+                <>
+                  Paid subscription is active
+                  {tenant.currentPeriodEnd
+                    ? ` until ${new Date(tenant.currentPeriodEnd).toLocaleDateString()}`
+                    : ""}
+                  . You can switch them to trial or expire their trial anytime.
+                </>
+              )}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-rose-500/30 text-rose-400 hover:bg-rose-500/10"
+              onClick={async () => {
+                try {
+                  await controlOrganizationTrial(String(id), "expire");
+                  toast.success("Trial expired! Organization now requires payment.");
+                  fetchDetails();
+                } catch (e: any) {
+                  toast.error(e?.response?.data?.message || "Failed to expire trial");
+                }
+              }}
+            >
+              Expire Trial Now
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
+              onClick={async () => {
+                try {
+                  await controlOrganizationTrial(String(id), "extend", 7);
+                  toast.success("Extended trial by +7 days");
+                  fetchDetails();
+                } catch (e: any) {
+                  toast.error(e?.response?.data?.message || "Failed to extend trial");
+                }
+              }}
+            >
+              Extend +7 Days
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={async () => {
+                try {
+                  await controlOrganizationTrial(String(id), "restart");
+                  toast.success("Restarted 7-day free trial");
+                  fetchDetails();
+                } catch (e: any) {
+                  toast.error(e?.response?.data?.message || "Failed to restart trial");
+                }
+              }}
+            >
+              Restart 7-Day Trial
+            </Button>
+            <Button
+              size="sm"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              onClick={async () => {
+                try {
+                  await controlOrganizationTrial(String(id), "activate", 30);
+                  toast.success("Activated paid subscription for 30 days");
+                  fetchDetails();
+                } catch (e: any) {
+                  toast.error(e?.response?.data?.message || "Failed to activate subscription");
+                }
+              }}
+            >
+              Activate Paid (30d)
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* ─── Quota Usage (Students, Guardians, Teachers, Classes, Admins) ─── */}
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
