@@ -1,3 +1,4 @@
+import type { DurableCollection } from "../ports/PersistencePort";
 import crypto from "crypto";
 
 export interface IGlobalNotice {
@@ -18,6 +19,15 @@ export interface IGlobalNotice {
 }
 
 const platformNoticesStore = new Map<string, IGlobalNotice>();
+
+export const globalNoticeDurableCollection: DurableCollection = {
+  name: "platform.notices",
+  snapshot: () => Array.from(platformNoticesStore.entries()),
+  restore: (entries) => {
+    platformNoticesStore.clear();
+    for (const [id, raw] of entries) platformNoticesStore.set(id, { ...(raw as IGlobalNotice), id, _id: id });
+  },
+};
 
 export const GlobalNotice = {
   async create(input: Partial<IGlobalNotice>): Promise<IGlobalNotice> {

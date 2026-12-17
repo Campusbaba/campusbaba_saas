@@ -123,6 +123,10 @@ export const updateClassRoom = asyncHandler(
 
 export const deleteClassRoom = asyncHandler(
   async (req: Request, res: Response) => {
+    const enrolled = await Student.countDocuments({ classRoomId: req.params.id, status: "active" });
+    if (enrolled > 0) {
+      throw new AppError(409, `This class still has ${enrolled} active student(s). Transfer them before deleting it.`);
+    }
     const classRoom = await ClassRoom.findByIdAndDelete(req.params.id);
 
     if (!classRoom) {

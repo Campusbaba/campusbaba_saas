@@ -13,6 +13,8 @@ import jwt from "jsonwebtoken";
 import { config } from "../config";
 import { container } from "../composition/container";
 import { RlsTenantStore } from "../infrastructure/persistence/postgres/rlsTransaction";
+import { PlatformAuthError } from "../application/services/PlatformAuthService";
+import { PLATFORM_PERMISSIONS } from "../domain/rbac/PlatformPermissions";
 import {
   listTenantAdmins,
   createTenantAdmin,
@@ -20,10 +22,25 @@ import {
   deleteTenantAdmin,
 } from "./orgAdminHelper";
 
-// Super Admin Login (Fixes P0-7: sets httpOnly Secure SameSite=Lax host-only cookie)
+const platformCookieOptions = () => ({
+  httpOnly: true,
+  secure: config.app.nodeEnv === "production",
+  sameSite: "lax" as const,
+  path: "/",
+});
+
+/** Sets the host-only httpOnly session cookie. The token is never returned in the body. */
+export function setPlatformSessionCookie(res: Response, token: string, restricted?: string) {
+  res.cookie("superadmin_token", token, {
+    ...platformCookieOptions(),
+    maxAge: (restricted ? 15 * 60 : 8 * 60 * 60) * 1000,
+  });
+}
+
+// Platform login: password (+ TOTP when enrolled), lockout, httpOnly cookie session.
 export const loginSuperAdmin = async (req: Request, res: Response) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, otp } = req.body || {};
 
     if (!email || !password) {
       return res
@@ -31,69 +48,33 @@ export const loginSuperAdmin = async (req: Request, res: Response) => {
         .json({ success: false, message: "Please provide email and password" });
     }
 
-    const admin = await SuperAdmin.findOne({ email: email.toLowerCase().trim() });
-
-    if (!admin || !(await admin.comparePassword(password))) {
-      return res
-        .status(401)
-        .json({ success: false, message: "Invalid credentials" });
-    }
-
-    if (!admin.isActive) {
-      return res
-        .status(403)
-        .json({ success: false, message: "Account is disabled" });
-    }
-
-    const token = jwt.sign(
-      { id: admin._id, email: admin.email, role: "superadmin" },
-      config.auth.accessSecret,
-      {
-        expiresIn: config.auth.accessTtl as jwt.SignOptions["expiresIn"],
-      }
-    );
-
-    // P0-7 Fix: Host-only httpOnly cookie (no Domain=.campusbaba.com)
-    res.cookie("superadmin_token", token, {
-      httpOnly: true,
-      secure: config.app.nodeEnv === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+    const result = await container.platformAuth.login({
+      email: String(email),
+      password: String(password),
+      otp: otp ? String(otp) : undefined,
+      ip: req.ip || null,
     });
-
-    await container.audit.record({
-      actorUserId: String(admin._id),
-      action: "superadmin.login",
-      entityType: "SuperAdmin",
-      entityId: String(admin._id),
-      ipAddress: req.ip || null,
-      metadata: { email: admin.email },
-    });
+    setPlatformSessionCookie(res, result.token, result.restricted);
 
     res.status(200).json({
       success: true,
-      token,
       data: {
-        admin: {
-          id: admin._id,
-          name: admin.name,
-          email: admin.email,
-        },
+        admin: result.admin,
+        permissions: container.platformAuth.permissionsOf(result.admin.role),
+        restricted: result.restricted || null,
       },
     });
-  } catch {
+  } catch (err: any) {
+    if (err instanceof PlatformAuthError) {
+      return res.status(err.status).json({ success: false, message: err.message, code: err.code });
+    }
     res.status(500).json({ success: false, message: "Login failed" });
   }
 };
 
-export const logoutSuperAdmin = async (_req: Request, res: Response) => {
-  res.clearCookie("superadmin_token", {
-    httpOnly: true,
-    secure: config.app.nodeEnv === "production",
-    sameSite: "lax",
-    path: "/",
-  });
+export const logoutSuperAdmin = async (req: Request, res: Response) => {
+  if (req.superAdmin?.id) await container.platformAuth.logout(req.superAdmin.id);
+  res.clearCookie("superadmin_token", platformCookieOptions());
   res.status(200).json({ success: true, message: "Logged out successfully" });
 };
 
@@ -253,7 +234,6 @@ export const provisionTenant = async (req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       message: "Provisioning failed",
-      error: error.message,
     });
   }
 };
@@ -342,7 +322,6 @@ export const getTenantDetails = async (req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       message: "Failed to fetch deep tenant info",
-      error: error.message,
     });
   }
 };
@@ -686,16 +665,19 @@ export const deleteTenant = async (req: Request, res: Response) => {
       });
     }
 
-    const purgeRes = await container.platformSaas.verifyAndPurgeTenant(
-      saasTenant.subdomain,
-      req.superAdmin?.id || "superadmin",
-      { forceBypassRetentionWindow: force }
-    );
+    // Purging is irreversible: it needs a second platform admin's approval (four-eyes).
+    const approval = await container.approvals.request({
+      action: "tenant.purge",
+      targetId: saasTenant.subdomain,
+      payload: { force, name: saasTenant.name },
+      reason: String(req.body?.reason || req.query.reason || `Purge requested for ${saasTenant.subdomain}`),
+      requestedBy: req.superAdmin!.id,
+    });
 
-    res.status(200).json({
+    res.status(202).json({
       success: true,
-      message: "Tenant verified and purged from PostgreSQL RLS and storage",
-      data: purgeRes,
+      message: "Purge request created. A second platform admin must approve it in Approvals.",
+      data: { approvalId: approval.id, status: approval.status, expiresAt: approval.expiresAt },
     });
   } catch (error: any) {
     res.status(400).json({
@@ -710,6 +692,13 @@ export const impersonateTenant = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { reason } = req.body;
+    const mode: "read" | "write" = req.body?.mode === "write" ? "write" : "read";
+    if (mode === "write" && !container.platformAuth.hasPermission(req.superAdmin!.role, PLATFORM_PERMISSIONS.IMPERSONATE_WRITE)) {
+      return res.status(403).json({
+        success: false,
+        message: "Write-mode impersonation requires the platform:impersonate:write permission",
+      });
+    }
     if (!reason || String(reason).trim().length < 5) {
       return res.status(400).json({
         success: false,
@@ -733,6 +722,7 @@ export const impersonateTenant = async (req: Request, res: Response) => {
         referenceId: String(tenant.id),
         tenantId: tenant.subdomain,
         impersonatedBy: req.superAdmin?.id || "superadmin",
+        impersonationMode: mode,
       },
       config.auth.accessSecret,
       { expiresIn: "15m" }
@@ -750,6 +740,7 @@ export const impersonateTenant = async (req: Request, res: Response) => {
         subdomain: tenant.subdomain,
         reason: String(reason).trim(),
         ttlMinutes: 15,
+        mode,
       },
     });
 
@@ -760,12 +751,14 @@ export const impersonateTenant = async (req: Request, res: Response) => {
         token: impersonationToken,
         tenantSubdomain: tenant.subdomain,
         expiresInMinutes: 15,
+        mode,
       },
     });
   } catch (err: any) {
+    console.error("Impersonation error:", err);
     res.status(500).json({
       success: false,
-      message: err.message || "Failed to impersonate tenant",
+      message: "Failed to impersonate tenant",
     });
   }
 };
@@ -831,7 +824,6 @@ export const createGlobalNotice = async (req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       message: "Failed to create notice",
-      error: error.message,
     });
   }
 };

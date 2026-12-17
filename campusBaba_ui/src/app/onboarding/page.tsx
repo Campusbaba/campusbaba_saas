@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/lib/toast";
+import { Turnstile } from "@/components/reusable/Turnstile";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
@@ -158,6 +159,33 @@ export default function OnboardingStepperPage() {
   } | null>(null);
   const [autoLoggingIn, setAutoLoggingIn] = useState(false);
 
+  // Anti-abuse: human verification + owner mobile OTP (when the platform requires them)
+  const [requiresOtp, setRequiresOtp] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [ownerPhone, setOwnerPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+
+  const sendOtp = async () => {
+    setSendingOtp(true);
+    try {
+      const res = await fetch(`${API_BASE}/public/signup/send-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: ownerPhone.trim(), turnstileToken }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || "Could not send the code");
+      setOtpSent(true);
+      toast.success(data.message);
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
   // Fetch public plans on mount
   useEffect(() => {
     fetch(`${API_BASE}/public/plans`)
@@ -167,6 +195,7 @@ export default function OnboardingStepperPage() {
           setPlans(res.data.plans || []);
           if (res.data.trialDays !== undefined) setTrialDays(res.data.trialDays);
           if (res.data.baseDomain) setBaseDomain(res.data.baseDomain);
+          setRequiresOtp(!!res.data.signupRequiresOtp);
         }
       })
       .catch(() => {});
@@ -305,6 +334,10 @@ export default function OnboardingStepperPage() {
   const goBack = () => setStep((s) => Math.max(1, s - 1));
 
   const handleLaunchOrganization = async () => {
+    if (requiresOtp && (!ownerPhone.trim() || otp.trim().length < 4)) {
+      toast.error("Verify your mobile number with the SMS code first");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch(`${API_BASE}/public/signup`, {
@@ -315,7 +348,9 @@ export default function OnboardingStepperPage() {
             fullName: accountForm.fullName.trim(),
             email: accountForm.email.trim().toLowerCase(),
             password: accountForm.password,
+            ...(requiresOtp ? { phone: ownerPhone.trim(), otp: otp.trim() } : {}),
           },
+          turnstileToken: turnstileToken || undefined,
           organization: {
             name: orgForm.name.trim(),
             shortName: orgForm.shortName.trim() || undefined,
@@ -1074,6 +1109,27 @@ export default function OnboardingStepperPage() {
                       <strong>Billing &amp; Subscription</strong> panel.
                     </p>
                   </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 p-4 space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Verification</h3>
+                  {requiresOtp && (
+                    <div className="grid gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
+                      <div className="grid gap-1">
+                        <Label htmlFor="owner-phone">Your mobile number</Label>
+                        <Input id="owner-phone" value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} placeholder="01XXXXXXXXX" />
+                      </div>
+                      <Button type="button" variant="outline" onClick={sendOtp} disabled={sendingOtp || !ownerPhone.trim()}>
+                        {otpSent ? "Resend code" : "Send code"}
+                      </Button>
+                      <div className="grid gap-1">
+                        <Label htmlFor="owner-otp">SMS code</Label>
+                        <Input id="owner-otp" value={otp} onChange={(e) => setOtp(e.target.value)} inputMode="numeric" maxLength={6} placeholder="6-digit code" />
+                      </div>
+                    </div>
+                  )}
+                  <Turnstile onToken={setTurnstileToken} />
+                  {!requiresOtp && <p className="text-xs text-slate-500">We may ask you to confirm you are human before the workspace is created.</p>}
                 </div>
               </div>
             )}

@@ -1,3 +1,6 @@
+import { escapeHtml } from "../../shared/html";
+import { enrollmentBatchId } from "../../domain/batches/fields";
+import { calculateSmsSegments } from "../../domain/sms/BtrcSmsPolicy";
 import {
   AuditPort,
   IdGeneratorPort,
@@ -74,6 +77,7 @@ export class BangladeshModulesService {
         fee_model: input.feeModel || "monthly",
         course_id: input.courseId,
         teacher_staff_id: input.teacherStaffId,
+        teacherId: input.teacherStaffId,
         status: "active",
       });
     });
@@ -95,7 +99,7 @@ export class BangladeshModulesService {
 
       const currentEnrollments = this.deps.rlsStore.findMany<any>(
         "batch_enrollments",
-        (e) => e.batch_id === input.batchId && e.status === "active"
+        (e) => enrollmentBatchId(e) === input.batchId && e.status === "active"
       );
 
       const isWaitlisted = currentEnrollments.length >= Number(batch.capacity);
@@ -115,6 +119,8 @@ export class BangladeshModulesService {
       const enrollment = this.deps.rlsStore.insert("batch_enrollments", {
         batch_id: input.batchId,
         student_id: input.studentId,
+        batchId: input.batchId,
+        studentId: input.studentId,
         joined_date: input.joinDate || new Date(),
         discount_pct:
           (input.siblingDiscountPct || 0) + (input.multiSubjectDiscountPct || 0),
@@ -160,11 +166,11 @@ export class BangladeshModulesService {
     const rowsHtml = input.marksheet.subjects
       .map(
         (s) =>
-          `<tr><td>${s.subjectCode}</td><td>${s.subjectName}${s.isFourthSubject ? " (4th)" : ""}</td><td>${s.marksObtained}/${s.totalMarks}</td><td>${s.letterGrade}</td><td>${s.gradePoint.toFixed(2)}</td></tr>`
+          `<tr><td>${escapeHtml(s.subjectCode)}</td><td>${escapeHtml(s.subjectName)}${s.isFourthSubject ? " (4th)" : ""}</td><td>${escapeHtml(s.marksObtained)}/${escapeHtml(s.totalMarks)}</td><td>${escapeHtml(s.letterGrade)}</td><td>${s.gradePoint.toFixed(2)}</td></tr>`
       )
       .join("");
 
-    const html = `<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"/><style>body{font-family:'Noto Sans Bengali',sans-serif;}</style></head><body><h1>${input.schoolNameBn}</h1><h2>শিক্ষার্থী: ${input.studentNameBn} (${input.studentCode})</h2><table>${rowsHtml}</table><p>GPA: ${input.marksheet.finalGpa.toFixed(2)} (${input.marksheet.finalLetterGrade})</p></body></html>`;
+    const html = `<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"/><style>body{font-family:'Noto Sans Bengali',sans-serif;}</style></head><body><h1>${escapeHtml(input.schoolNameBn)}</h1><h2>শিক্ষার্থী: ${escapeHtml(input.studentNameBn)} (${escapeHtml(input.studentCode)})</h2><table>${rowsHtml}</table><p>GPA: ${input.marksheet.finalGpa.toFixed(2)} (${input.marksheet.finalLetterGrade})</p></body></html>`;
 
     return this.deps.pdf.renderHtmlToPdf(html, { format: "A4" });
   }
@@ -307,6 +313,14 @@ export class BangladeshModulesService {
       tenantSmsCreditsAvailable: number;
     }
   ) {
+    // Credits are checked BEFORE dispatch so an empty wallet never sends (and never pays the gateway).
+    const required = calculateSmsSegments(input.message).segmentCount;
+    if (input.tenantSmsCreditsAvailable < required) {
+      throw new Error(
+        `Insufficient tenant SMS credits: requires ${required} segment(s), available ${input.tenantSmsCreditsAvailable}`
+      );
+    }
+
     const adapter = this.deps.providerResolver.resolveSms(
       tenantId,
       input.preferredDriver
@@ -317,12 +331,6 @@ export class BangladeshModulesService {
       isPromotional: input.isPromotional,
       tenantId,
     });
-
-    if (input.tenantSmsCreditsAvailable < res.segmentCount) {
-      throw new Error(
-        `Insufficient tenant SMS credits: requires ${res.segmentCount} segment(s), available ${input.tenantSmsCreditsAvailable}`
-      );
-    }
 
     const logEntry = RlsTenantStore.runWithTenantContext({ tenantId }, () =>
       this.deps.rlsStore.insert("sms_logs", {
@@ -479,7 +487,7 @@ export class BangladeshModulesService {
       const batches = this.deps.rlsStore.findMany<any>("coaching_batches");
       const enrollments = this.deps.rlsStore.findMany<any>("batch_enrollments");
       return batches.map((b) => {
-        const batchEnrollments = enrollments.filter((e) => e.batch_id === b.id);
+        const batchEnrollments = enrollments.filter((e) => enrollmentBatchId(e) === b.id);
         return {
           ...b,
           activeCount: batchEnrollments.filter((e) => !e.is_waitlisted).length,

@@ -17,8 +17,9 @@ export interface TenantGovernanceConfig {
     gpa5Grading: boolean;
     madrasaTrack: boolean;
   };
-  rolePermissions: Record<string, string[]>;
-  securitySettings: {
+  /** Admin-only fields: present only for users holding users:manage. */
+  rolePermissions?: Record<string, string[]>;
+  securitySettings?: {
     allowQrSelfRegistration: boolean;
     requireAccountantTrxVerification: boolean;
     autoActivateStudentOnPayment: boolean;
@@ -41,7 +42,7 @@ export interface TenantGovernanceConfig {
       gp?: number;
     }>;
   };
-  permissionCatalog: Array<{
+  permissionCatalog?: Array<{
     code: string;
     module: string;
   }>;

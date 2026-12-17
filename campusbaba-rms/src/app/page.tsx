@@ -3,16 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import {
-  Lock,
-  Mail,
-  ArrowRight,
-  Sun,
-  Moon,
-  Terminal,
-  Copy,
-  Check,
-} from "lucide-react";
+import { Lock, Mail, ArrowRight, Sun, Moon, KeyRound } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -25,41 +16,41 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { loginSuperAdmin } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
-  const [email, setEmail] = useState("admin@campusbaba.com");
-  const [password, setPassword] = useState("admin12345678");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [needsOtp, setNeedsOtp] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [copied, setCopied] = useState(false);
 
+  // The session is an httpOnly cookie set by the API; nothing is stored in the browser.
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
     try {
-      const result = await loginSuperAdmin(email, password);
+      const result = await loginSuperAdmin(email, password, needsOtp ? otp : undefined);
       if (result.success) {
-        localStorage.setItem("superadmin_token", result.token);
-        router.push("/dashboard");
+        router.push(result.data.restricted ? "/account/security" : "/dashboard");
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || "Invalid credentials");
+      const code = err.response?.data?.code;
+      if (code === "MFA_REQUIRED") {
+        setNeedsOtp(true);
+        setError("");
+      } else {
+        setError(err.response?.data?.message || "Invalid credentials");
+        if (code === "MFA_INVALID") setOtp("");
+      }
     } finally {
       setLoading(false);
     }
-  };
-
-  const fillDemo = () => {
-    setEmail("admin@campusbaba.com");
-    setPassword("admin12345678");
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
   };
 
   return (
@@ -136,7 +127,8 @@ export default function LoginPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@campusbaba.com"
+                    autoComplete="username"
+                    placeholder="you@campusbaba.com"
                     className="pl-9 h-9 text-xs font-mono"
                   />
                 </div>
@@ -154,11 +146,35 @@ export default function LoginPage() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
                     placeholder="••••••••••••"
                     className="pl-9 h-9 text-xs font-mono"
                   />
                 </div>
               </div>
+
+              {needsOtp && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="otp" className="text-xs">
+                    Authenticator code
+                  </Label>
+                  <div className="relative">
+                    <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                    <Input
+                      id="otp"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      autoFocus
+                      required
+                      maxLength={6}
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                      placeholder="6-digit code"
+                      className="pl-9 h-9 text-xs font-mono tracking-[0.3em]"
+                    />
+                  </div>
+                </div>
+              )}
 
               <Button
                 type="submit"
@@ -176,40 +192,6 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <Separator />
-
-            {/* Dev Bootstrap Credential Helper */}
-            <div className="rounded-md border border-border bg-secondary/40 p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-medium flex items-center gap-1.5 text-muted-foreground">
-                  <Terminal className="h-3 w-3" />
-                  Bootstrap Credentials
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={fillDemo}
-                  className="h-6 px-2 text-[10px] font-mono"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="h-3 w-3 mr-1" />
-                      Filled
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3 w-3 mr-1" />
-                      Auto-Fill
-                    </>
-                  )}
-                </Button>
-              </div>
-              <div className="text-[11px] font-mono text-foreground space-y-0.5">
-                <div>ID: admin@campusbaba.com</div>
-                <div>PW: admin12345678</div>
-              </div>
-            </div>
           </CardContent>
 
           <CardFooter className="border-t border-border/60 pt-4 flex items-center justify-between text-[11px] text-muted-foreground">

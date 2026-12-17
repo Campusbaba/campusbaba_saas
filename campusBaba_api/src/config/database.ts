@@ -1,67 +1,51 @@
-import { Pool } from "pg";
 import { SuperAdmin } from "../masterModels/SuperAdmin";
 import { config } from "./index";
 import { container } from "../composition/container";
 import { seedBangladeshArchetypeTenants } from "../seed/bdArchetypeSeeds";
 
-let pgPool: Pool | null = null;
-
-export function getPostgresPool(): Pool {
-  if (!pgPool) {
-    pgPool = new Pool({
-      connectionString: config.env.DATABASE_URL,
-      max: config.env.DB_POOL_MAX,
-      ssl: config.env.DB_SSL === "true" ? { rejectUnauthorized: false } : false,
-    });
-  }
-  return pgPool;
-}
-
+/**
+ * Boots the durable data layer. Fails fast: if the database cannot be reached the
+ * process exits instead of silently running on volatile memory.
+ */
 export const connectDatabase = async (): Promise<void> => {
-  try {
-    const pool = getPostgresPool();
-
-    // Attempt non-blocking connectivity verification against PostgreSQL
-    try {
-      const client = await pool.connect();
-      await client.query("SELECT 1;");
-      client.release();
-      console.log("✅ PostgreSQL 16 + RLS Pool connected successfully");
-    } catch {
-      console.log(
-        "ℹ️  PostgreSQL 16 running in local RLS engine mode (configure DATABASE_URL for live pg cluster)"
-      );
-    }
-
-    // Seed initial Bangladesh archetype tenants into the PostgreSQL RLS store if empty
-    if (container.platformSaas.listAllTenants().length === 0) {
-      seedBangladeshArchetypeTenants(container);
-      console.log("✅ Seeded Bangladesh institution archetypes into RLS store");
-    }
-
-    // P0-4 Fix: Bootstrap SuperAdmin via SUPERADMIN_BOOTSTRAP_EMAIL & SUPERADMIN_BOOTSTRAP_TOKEN
-    if (
-      config.auth.superAdminBootstrapEmail &&
-      config.auth.superAdminBootstrapToken &&
-      config.auth.superAdminBootstrapToken.length >= 12
-    ) {
-      const existingAdmin = await SuperAdmin.findOne({
-        email: config.auth.superAdminBootstrapEmail.toLowerCase().trim(),
-      });
-      if (!existingAdmin) {
-        await SuperAdmin.create({
-          name: "Platform Bootstrap Admin",
-          email: config.auth.superAdminBootstrapEmail.toLowerCase().trim(),
-          password: config.auth.superAdminBootstrapToken,
-          isActive: true,
-        });
-        console.log(
-          `✅ Bootstrap Super Admin initialized for ${config.auth.superAdminBootstrapEmail}`
-        );
-      }
-    }
-  } catch (error) {
-    console.error("❌ Failed to initialize PostgreSQL database layer:", error);
-    process.exit(1);
+  const driver = config.database.driver;
+  if (driver === "memory" && config.app.nodeEnv !== "test") {
+    throw new Error(
+      "DB_DRIVER=memory is for unit tests only — data would be lost on restart. Use pglite (dev) or postgres."
+    );
   }
+
+  const { restored, tenantRows } = await container.durability.start();
+  console.log(
+    `✅ Persistence ready (${driver}) — ${restored ? "restored" : "fresh"} state, ${tenantRows} tenant rows loaded`
+  );
+
+  // Demo archetype tenants are only seeded into a brand-new development database.
+  if (!restored && config.app.nodeEnv !== "production" && container.platformSaas.listAllTenants().length === 0) {
+    seedBangladeshArchetypeTenants(container);
+    console.log("✅ Seeded Bangladesh institution archetypes (development only)");
+  }
+
+  // First platform owner from SUPERADMIN_BOOTSTRAP_* (only when no platform admin exists yet).
+  if (
+    (await SuperAdmin.count()) === 0 &&
+    config.auth.superAdminBootstrapEmail &&
+    config.auth.superAdminBootstrapToken.length >= 12
+  ) {
+    await SuperAdmin.create({
+      name: "Platform Owner",
+      email: config.auth.superAdminBootstrapEmail.toLowerCase().trim(),
+      password: config.auth.superAdminBootstrapToken,
+      isActive: true,
+      role: "owner",
+      mustChangePassword: true,
+    });
+    console.log(`✅ Bootstrap platform owner created for ${config.auth.superAdminBootstrapEmail}`);
+  }
+
+  await container.durability.flush();
+};
+
+export const disconnectDatabase = async (): Promise<void> => {
+  await container.durability.stop();
 };

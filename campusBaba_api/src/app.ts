@@ -7,6 +7,7 @@ import router from "./routes";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 import { config } from "./config";
 import { container } from "./composition/container";
+import { durableResponse, sanitizeJsonResponses } from "./middlewares/durability";
 
 const app: Application = express();
 
@@ -49,11 +50,8 @@ export function isAllowedCorsOrigin(
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (isAllowedCorsOrigin(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error(`Origin '${origin}' not permitted by tenant CORS policy`));
-      }
+      // Disallowed origins get no CORS headers (the browser blocks the response) instead of a 500.
+      callback(null, isAllowedCorsOrigin(origin));
     },
     credentials: true,
   })
@@ -65,6 +63,11 @@ app.use(compression());
 // Body parsing middleware
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+app.disable("x-powered-by");
+
+// Never leak secrets in JSON; acknowledge mutations only after they are durable.
+app.use(sanitizeJsonResponses);
+app.use(durableResponse);
 
 // Logging middleware
 if (config.app.nodeEnv === "development") {
@@ -86,9 +89,12 @@ app.get("/health", (_req, res) => {
 // Readiness probe (Reports active plug-and-play drivers without exposing secrets)
 app.get("/ready", async (_req, res) => {
   const queueStats = await container.queue.getStats();
-  res.status(200).json({
-    success: true,
-    status: "ready",
+  const persistence = container.durability.status();
+  const ready = persistence.active && !persistence.lastError;
+  res.status(ready ? 200 : 503).json({
+    success: ready,
+    status: ready ? "ready" : "degraded",
+    persistence: { driver: persistence.driver, active: persistence.active, lastFlushAt: persistence.lastFlushAt, healthy: !persistence.lastError },
     drivers: {
       storage: container.storage.driverName,
       cache: container.cache.driverName,

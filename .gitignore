@@ -31,3 +31,6 @@ pnpm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Embedded dev database (PGlite)
+.data/

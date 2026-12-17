@@ -6,6 +6,7 @@ import { SessionProvider } from "@/components/providers/SessionProvider";
 import { I18nProvider } from "@/components/providers/I18nProvider";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { PreferencesProvider } from "@/components/providers/PreferencesProvider";
+import { SupportSessionBanner } from "@/components/layout/SupportSessionBanner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -37,6 +38,7 @@ export default function RootLayout({
           <PreferencesProvider>
             <QueryProvider>
               <I18nProvider>
+                <SupportSessionBanner />
                 {children}
                 <CustomToast />
               </I18nProvider>

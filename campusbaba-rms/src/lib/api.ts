@@ -9,14 +9,11 @@ const api = axios.create({
   timeout: 30000,
 });
 
-// Attach Bearer fallback if present
+// The session lives only in the API's httpOnly cookie (never in localStorage, so XSS cannot steal it).
+// Mutating requests carry a custom header: browsers cannot send it cross-site without a CORS
+// preflight, which the API only allows for the RMS origin (CSRF protection).
 api.interceptors.request.use((config) => {
-  if (typeof window !== "undefined") {
-    const token = localStorage.getItem("superadmin_token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  }
+  config.headers["X-CampusBaba-CSRF"] = "1";
   return config;
 });
 
@@ -24,24 +21,99 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("superadmin_token");
+    const status = error.response?.status;
+    const code = error.response?.data?.code;
+    const url = String(error.config?.url || "");
+    if (typeof window !== "undefined" && !url.includes("/superadmin/login")) {
+      if (status === 401 && window.location.pathname !== "/") {
         window.location.href = "/";
+      } else if (
+        status === 403 &&
+        (code === "PASSWORD_CHANGE_REQUIRED" || code === "MFA_ENROLLMENT_REQUIRED") &&
+        !window.location.pathname.startsWith("/account/security")
+      ) {
+        window.location.href = "/account/security";
       }
     }
     return Promise.reject(error);
   }
 );
 
-// ─── Auth ───────────────────────────────────────────
-export async function loginSuperAdmin(email: string, password: string) {
-  const res = await api.post("/superadmin/login", { email, password });
-  return res.data;
+// ─── Auth & own account ─────────────────────────────
+export type PlatformRole = "owner" | "ops" | "finance" | "support" | "sales" | "readonly";
+
+export interface PlatformSession {
+  admin: { id: string; name: string; email: string; role: PlatformRole; mfaEnabled: boolean };
+  permissions: string[];
+  restricted: "password_change" | "mfa_enrollment" | null;
+}
+
+export async function loginSuperAdmin(email: string, password: string, otp?: string) {
+  const res = await api.post("/superadmin/login", { email, password, ...(otp ? { otp } : {}) });
+  return res.data as { success: boolean; data: PlatformSession };
 }
 
 export async function logoutSuperAdmin() {
   const res = await api.post("/superadmin/logout");
+  return res.data;
+}
+
+export async function getMe() {
+  const res = await api.get("/superadmin/me");
+  return res.data as { success: boolean; data: PlatformSession & { mustChangePassword: boolean } };
+}
+
+export async function changeMyPassword(currentPassword: string, newPassword: string) {
+  const res = await api.post("/superadmin/me/password", { currentPassword, newPassword });
+  return res.data;
+}
+
+export async function beginMfaEnrollment() {
+  const res = await api.post("/superadmin/mfa/enroll");
+  return res.data as { success: boolean; data: { secret: string; otpauthUrl: string } };
+}
+
+export async function confirmMfaEnrollment(code: string) {
+  const res = await api.post("/superadmin/mfa/verify", { code });
+  return res.data;
+}
+
+export async function disableMfa(password: string, code: string) {
+  const res = await api.post("/superadmin/mfa/disable", { password, code });
+  return res.data;
+}
+
+// ─── Platform staff & four-eyes approvals ───────────
+export async function listPlatformStaff() {
+  const res = await api.get("/superadmin/staff");
+  return res.data;
+}
+
+export async function createPlatformStaff(data: { name: string; email: string; role: PlatformRole; password: string }) {
+  const res = await api.post("/superadmin/staff", data);
+  return res.data;
+}
+
+export async function updatePlatformStaff(
+  id: string,
+  data: { name?: string; role?: PlatformRole; isActive?: boolean; resetPassword?: string; unlock?: boolean }
+) {
+  const res = await api.put(`/superadmin/staff/${id}`, data);
+  return res.data;
+}
+
+export async function removePlatformStaff(id: string) {
+  const res = await api.delete(`/superadmin/staff/${id}`);
+  return res.data;
+}
+
+export async function listApprovals(status?: string) {
+  const res = await api.get("/superadmin/approvals", { params: status ? { status } : undefined });
+  return res.data;
+}
+
+export async function decideApproval(id: string, decision: "approve" | "reject", note?: string) {
+  const res = await api.post(`/superadmin/approvals/${id}/decision`, { decision, note });
   return res.data;
 }
 
@@ -224,15 +296,20 @@ export async function exportOrganization(id: string) {
   return res.data;
 }
 
-export async function impersonateOrganization(id: string, reason: string) {
+export async function impersonateOrganization(id: string, reason: string, mode: "read" | "write" = "read") {
   const res = await api.post(`/superadmin/tenants/${id}/impersonate`, {
     reason,
+    mode,
   });
   return res.data;
 }
 
-export async function deleteOrganization(id: string) {
-  const res = await api.delete(`/superadmin/tenants/${id}`);
+/** Requests a purge; it runs only after a second platform admin approves it (four-eyes). */
+export async function deleteOrganization(id: string, reason?: string, force = false) {
+  const res = await api.delete(`/superadmin/tenants/${id}`, {
+    params: force ? { force: "true" } : undefined,
+    data: { reason },
+  });
   return res.data;
 }
 
@@ -336,6 +413,103 @@ export async function controlOrganizationTrial(
     action,
     days,
   });
+  return res.data;
+}
+
+// ─── SaaS operations (revenue, health, dunning, support, SMS credits) ─────────
+
+export interface RevenueLedger {
+  collected: number;
+  pendingVerification: number;
+  outstanding: number;
+  mrr: number;
+  arr: number;
+  projectedNext3Months: number;
+  tenants: { total: number; active: number; trialing: number; pastDue: number; suspended: number };
+  byMonth: { month: string; collected: number; pending: number; rejected: number }[];
+}
+
+export interface TenantHealth {
+  tenant: string;
+  name: string;
+  status: string;
+  plan: string;
+  score: number;
+  band: "healthy" | "watch" | "at_risk";
+  reasons: string[];
+  onboarding: number;
+  lastActivityAt: string | null;
+  usage: { students: number; attendance7d: number; receipts30d: number; openTickets: number; smsCredits: number };
+}
+
+export interface DunningRow {
+  tenant: string;
+  name: string;
+  status: string;
+  plan: string;
+  endsAt: string | null;
+  daysLeft: number | null;
+  amountDue: number;
+  lastDunningAt: string | null;
+  dunningCount: number;
+}
+
+export interface SupportTicketSummary {
+  id: string;
+  tenant: string;
+  tenantName: string;
+  ticketNo: string;
+  subject: string;
+  category: string;
+  priority: string;
+  status: string;
+  messageCount: number;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export async function getRevenue(from?: string): Promise<{ data: RevenueLedger }> {
+  const res = await api.get("/superadmin/revenue", { params: from ? { from } : undefined });
+  return res.data;
+}
+
+export async function getTenantHealth(): Promise<{ data: TenantHealth[]; summary: { healthy: number; watch: number; atRisk: number } }> {
+  const res = await api.get("/superadmin/health");
+  return res.data;
+}
+
+export async function getTenantOnboarding(id: string) {
+  const res = await api.get(`/superadmin/tenants/${id}/onboarding`);
+  return res.data as { data: { percent: number; steps: { key: string; label: string; done: boolean }[] } };
+}
+
+export async function getDunning(withinDays = 7): Promise<{ data: DunningRow[] }> {
+  const res = await api.get("/superadmin/dunning", { params: { withinDays } });
+  return res.data;
+}
+
+export async function sendDunningReminder(id: string) {
+  const res = await api.post(`/superadmin/tenants/${id}/dunning`);
+  return res.data;
+}
+
+export async function adjustSmsCredits(id: string, delta: number, reason: string) {
+  const res = await api.post(`/superadmin/tenants/${id}/sms-credits`, { delta, reason });
+  return res.data as { data: { balance: number } };
+}
+
+export async function listSupportTickets(status?: string): Promise<{ data: SupportTicketSummary[] }> {
+  const res = await api.get("/superadmin/support/tickets", { params: status ? { status } : undefined });
+  return res.data;
+}
+
+export async function getSupportTicket(tenant: string, id: string) {
+  const res = await api.get(`/superadmin/support/tickets/${tenant}/${id}`);
+  return res.data;
+}
+
+export async function replySupportTicket(tenant: string, id: string, message: string, opts: { internal?: boolean; status?: string } = {}) {
+  const res = await api.post(`/superadmin/support/tickets/${tenant}/${id}/reply`, { message, ...opts });
   return res.data;
 }
 

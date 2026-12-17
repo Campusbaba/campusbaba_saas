@@ -1,5 +1,5 @@
 "use client";
-import { LayoutDashboard, Clock, CalendarCheck, FilePen, Users, ClipboardCheck, Bell, FileText, CheckSquare, ClipboardList } from "lucide-react";
+import { LayoutDashboard, Clock, CalendarCheck, FilePen, Users, ClipboardCheck, Bell, FileText, CheckSquare, ClipboardList, Briefcase } from "lucide-react";
 import { AppSidebar } from "./Sidebar";
 
 export function TeacherSidebar() {
@@ -28,6 +28,7 @@ export function TeacherSidebar() {
                     ],
                 },
                 { labelKey: "common.pages.notices", href: "/teacher/notices", icon: Bell },
+                { labelKey: "My leave & payslips", href: "/teacher/hr", icon: Briefcase },
             ]}
         />
     );

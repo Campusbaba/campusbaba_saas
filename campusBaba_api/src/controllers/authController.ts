@@ -5,6 +5,24 @@ import { AppError } from "../middlewares/errorHandler";
 import { config } from "../config";
 import { container } from "../composition/container";
 import { extractBearerOrCookieToken, parseCookieHeader } from "../middlewares/authMiddleware";
+import { issueTenantOtp, consumeTenantOtp, OTP_TTL_MINUTES } from "../application/modules/otp";
+import { sendTenantSms } from "../application/modules/notifications";
+import { normalizeBdMsisdn } from "../domain/sms/BtrcSmsPolicy";
+import bcrypt from "bcryptjs";
+
+const MAX_TENANT_LOGIN_FAILURES = 10;
+const TENANT_LOCK_MINUTES = 15;
+export const MIN_TENANT_PASSWORD_LENGTH = 8;
+const DECOY_HASH = bcrypt.hashSync("campusbaba-tenant-decoy", 10);
+
+function assertTenantPassword(pw: unknown) {
+  if (typeof pw !== "string" || pw.length < MIN_TENANT_PASSWORD_LENGTH) {
+    throw new AppError(400, `Password must be at least ${MIN_TENANT_PASSWORD_LENGTH} characters`);
+  }
+  if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) {
+    throw new AppError(400, "Password must contain letters and numbers");
+  }
+}
 
 function setSessionCookies(res: Response, accessToken: string, refreshToken: string) {
   const isProd = config.app.nodeEnv === "production";
@@ -37,9 +55,33 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
     throw new AppError(400, "Tenant context is required for login");
   }
 
-  const user = await User.findOne({ email: email.toLowerCase().trim() }).select("+password");
+  const user = await User.findOne({ email: String(email).toLowerCase().trim() }).select("+password");
 
-  if (!user || !(await user.comparePassword(password))) {
+  if (!user) {
+    await bcrypt.compare(String(password), DECOY_HASH); // equalize timing for unknown accounts
+    throw new AppError(401, "Invalid email or password");
+  }
+  if (user.lockedUntil && new Date(user.lockedUntil).getTime() > Date.now()) {
+    throw new AppError(423, "Too many failed sign-ins. Try again in a few minutes or reset your password.");
+  }
+  if (!(await user.comparePassword(String(password)))) {
+    const failed = (user.failedLoginCount || 0) + 1;
+    const lock = failed >= MAX_TENANT_LOGIN_FAILURES;
+    await User.findByIdAndUpdate(String(user._id), {
+      failedLoginCount: lock ? 0 : failed,
+      lockedUntil: lock ? new Date(Date.now() + TENANT_LOCK_MINUTES * 60_000) : null,
+    });
+    if (lock) {
+      await container.audit.record({
+        tenantId: activeTenantId,
+        actorUserId: String(user._id),
+        action: "auth.account_locked",
+        entityType: "User",
+        entityId: String(user._id),
+        ipAddress: req.ip || null,
+        metadata: { email: user.email },
+      });
+    }
     throw new AppError(401, "Invalid email or password");
   }
 
@@ -47,8 +89,7 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
     throw new AppError(403, "Your account has been deactivated");
   }
 
-  user.lastLogin = new Date();
-  await user.save();
+  await User.findByIdAndUpdate(String(user._id), { lastLogin: new Date(), failedLoginCount: 0, lockedUntil: null });
 
   let userData: any = null;
   let modelName = "";
@@ -338,6 +379,8 @@ export const getCurrentUser = asyncHandler(
           role: decoded.role,
           tenantId: decoded.tenantId,
           referenceId: decoded.referenceId,
+          impersonatedBy: decoded.impersonatedBy || null,
+          impersonationMode: decoded.impersonationMode || null,
         },
       });
     }
@@ -412,9 +455,20 @@ export const changePassword = asyncHandler(
     if (!isMatch) {
       throw new AppError(401, "Current password is incorrect");
     }
+    assertTenantPassword(newPassword);
 
     user.password = newPassword;
     await user.save();
+    container.invitationAuth.revokeAllForUser(String(user._id), activeTenantId);
+    await container.audit.record({
+      tenantId: activeTenantId,
+      actorUserId: String(user._id),
+      action: "auth.password_changed",
+      entityType: "User",
+      entityId: String(user._id),
+      ipAddress: req.ip || null,
+      metadata: {},
+    });
 
     res.status(200).json({
       success: true,
@@ -566,3 +620,133 @@ export const updateCredentials = asyncHandler(
     });
   }
 );
+
+
+// ---------------------------------------------------------------------------
+// Self-service password reset (OTP by SMS or email)
+// ---------------------------------------------------------------------------
+
+/** Phone number on the user's profile (staff/teacher/student/guardian). */
+async function profilePhoneOf(user: any): Promise<string | null> {
+  const ref = String(user.referenceId || "");
+  const model = user.role === "teacher" ? Teacher : user.role === "student" ? Student : user.role === "parent" ? Parent : Employee;
+  const profile: any = ref ? await model.findById(ref) : null;
+  return normalizeBdMsisdn(profile?.phone || profile?.guardianPhone || user.phone || null);
+}
+
+/**
+ * POST /auth/forgot-password { identifier } — always answers the same way (no account enumeration).
+ * Sends a 6-digit code by SMS (if the profile has a BD mobile) and/or email.
+ */
+export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
+  const tenantId = req.tenant?.subdomain || req.resolvedTenantSlug;
+  if (!tenantId) throw new AppError(400, "Tenant context is required");
+  const identifier = String(req.body?.identifier || req.body?.email || "").toLowerCase().trim();
+  const generic = {
+    success: true,
+    message: `If an account matches, a verification code has been sent. It expires in ${OTP_TTL_MINUTES} minutes.`,
+  };
+  if (!identifier) throw new AppError(400, "Enter your email or mobile number");
+
+  let user: any = await User.findOne({ email: identifier });
+  if (!user) {
+    const msisdn = normalizeBdMsisdn(identifier);
+    if (msisdn) {
+      const all = await User.find({ isActive: true }).lean();
+      for (const u of all) {
+        if ((await profilePhoneOf(u)) === msisdn) {
+          user = u;
+          break;
+        }
+      }
+    }
+  }
+  if (!user || user.isActive === false) {
+    res.json(generic);
+    return;
+  }
+
+  const userId = String(user._id || user.id);
+  const code = issueTenantOtp(tenantId, "password_reset", identifier, userId);
+  const phone = await profilePhoneOf(user);
+  const institution = (container.platformSaas.getTenant(tenantId) as any)?.name || "CampusBaba";
+  const text = `${code} is your ${institution} password reset code. It expires in ${OTP_TTL_MINUTES} minutes. Never share it.`;
+  const deliveries: string[] = [];
+  if (phone) {
+    try {
+      const r = await sendTenantSms(tenantId, { to: phone, message: text, category: "otp" });
+      if (r.sent) deliveries.push("sms");
+    } catch {
+      /* fall back to email */
+    }
+  }
+  if (user.email) {
+    try {
+      await container.email.sendEmail({
+        to: user.email,
+        subject: `${institution}: password reset code`,
+        html: `<p>Your password reset code is <strong style="font-size:20px;letter-spacing:3px">${code}</strong>.</p><p>It expires in ${OTP_TTL_MINUTES} minutes. If you did not request this, you can ignore this email.</p>`,
+        text,
+      });
+      deliveries.push("email");
+    } catch {
+      /* ignore */
+    }
+  }
+  await container.audit.record({
+    tenantId,
+    actorUserId: userId,
+    action: "auth.password_reset_requested",
+    entityType: "User",
+    entityId: userId,
+    ipAddress: req.ip || null,
+    metadata: { deliveries },
+  });
+  res.json(generic);
+});
+
+/** POST /auth/reset-password { identifier, code, newPassword } */
+export const resetPassword = asyncHandler(async (req: Request, res: Response) => {
+  const tenantId = req.tenant?.subdomain || req.resolvedTenantSlug;
+  if (!tenantId) throw new AppError(400, "Tenant context is required");
+  const identifier = String(req.body?.identifier || "").toLowerCase().trim();
+  const { code, newPassword } = req.body || {};
+  if (!identifier || !code) throw new AppError(400, "identifier and code are required");
+  assertTenantPassword(newPassword);
+
+  let user: any = await User.findOne({ email: identifier });
+  if (!user) {
+    const msisdn = normalizeBdMsisdn(identifier);
+    if (msisdn) {
+      for (const u of await User.find({ isActive: true }).lean()) {
+        if ((await profilePhoneOf(u)) === msisdn) {
+          user = await User.findById(String(u._id || u.id));
+          break;
+        }
+      }
+    }
+  }
+  if (!user) throw new AppError(400, "The code is invalid or has expired");
+  const userId = String(user._id || user.id);
+  try {
+    consumeTenantOtp(tenantId, "password_reset", userId, String(code));
+  } catch (e: any) {
+    throw new AppError(400, e.message);
+  }
+  const full = await User.findById(userId);
+  full.password = newPassword;
+  full.failedLoginCount = 0;
+  full.lockedUntil = null;
+  await full.save();
+  container.invitationAuth.revokeAllForUser(userId, tenantId);
+  await container.audit.record({
+    tenantId,
+    actorUserId: userId,
+    action: "auth.password_reset_completed",
+    entityType: "User",
+    entityId: userId,
+    ipAddress: req.ip || null,
+    metadata: {},
+  });
+  res.json({ success: true, message: "Password updated. You can now sign in with your new password." });
+});

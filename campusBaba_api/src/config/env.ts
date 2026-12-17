@@ -20,6 +20,9 @@ export const ENV_KEYS = [
   "DATABASE_ADMIN_URL",
   "DB_POOL_MAX",
   "DB_SSL",
+  "DB_DRIVER",
+  "PGLITE_DATA_DIR",
+  "DB_RLS_ROLE",
   // --- Auth & Security ---
   "JWT_SECRET",
   "JWT_ACCESS_SECRET",
@@ -31,6 +34,11 @@ export const ENV_KEYS = [
   "APP_ENCRYPTION_KEY",
   "SUPERADMIN_BOOTSTRAP_EMAIL",
   "SUPERADMIN_BOOTSTRAP_TOKEN",
+  "PLATFORM_JWT_SECRET",
+  "TURNSTILE_SECRET_KEY",
+  "SIGNUP_REQUIRE_OTP",
+  "API_PUBLIC_URL",
+  "APP_PUBLIC_URL",
   // --- Cache & Queue ---
   "CACHE_DRIVER",
   "REDIS_URL",
@@ -62,6 +70,15 @@ export const ENV_KEYS = [
   "SSLCOMMERZ_STORE_PASS",
   "AAMARPAY_STORE_ID",
   "AAMARPAY_SIGNATURE_KEY",
+  "BKASH_USERNAME",
+  "BKASH_PASSWORD",
+  "BKASH_BASE_URL",
+  "SSLCOMMERZ_SANDBOX",
+  "RESEND_API_KEY",
+  "PDF_DRIVER",
+  "GOTENBERG_URL",
+  // --- Background jobs ---
+  "JOBS_ENABLED",
   // --- Feature Flags ---
   "FEATURE_LIBRARY",
   "FEATURE_TRANSPORT",
@@ -104,6 +121,9 @@ export const baseEnvSchema = z.object({
     .default("postgresql://app_admin:admin_pass@localhost:5432/campusbaba"),
   DB_POOL_MAX: z.coerce.number().int().min(1).default(20),
   DB_SSL: z.enum(["true", "false"]).default("false"),
+  DB_DRIVER: z.enum(["memory", "pglite", "postgres"]).optional(),
+  PGLITE_DATA_DIR: z.string().default("./.data/pglite"),
+  DB_RLS_ROLE: z.string().regex(/^[a-z_][a-z0-9_]{0,62}$/).default("app_user"),
 
   // --- Auth & Security ---
   JWT_SECRET: z
@@ -122,6 +142,11 @@ export const baseEnvSchema = z.object({
     .default("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
   SUPERADMIN_BOOTSTRAP_EMAIL: z.string().default(""),
   SUPERADMIN_BOOTSTRAP_TOKEN: z.string().default(""),
+  PLATFORM_JWT_SECRET: z.string().optional(),
+  TURNSTILE_SECRET_KEY: z.string().default(""),
+  SIGNUP_REQUIRE_OTP: z.enum(["true", "false"]).default("true"),
+  API_PUBLIC_URL: z.string().default("http://localhost:5001"),
+  APP_PUBLIC_URL: z.string().default("http://localhost:3000"),
 
   // --- Cache & Queue ---
   CACHE_DRIVER: z.enum(["memory", "redis"]).default("memory"),
@@ -162,6 +187,15 @@ export const baseEnvSchema = z.object({
   SSLCOMMERZ_STORE_PASS: z.string().default(""),
   AAMARPAY_STORE_ID: z.string().default(""),
   AAMARPAY_SIGNATURE_KEY: z.string().default(""),
+  BKASH_USERNAME: z.string().default(""),
+  BKASH_PASSWORD: z.string().default(""),
+  BKASH_BASE_URL: z.string().default("https://tokenized.sandbox.bka.sh/v1.2.0-beta"),
+  SSLCOMMERZ_SANDBOX: z.enum(["true", "false"]).default("true"),
+  RESEND_API_KEY: z.string().default(""),
+  PDF_DRIVER: z.enum(["basic", "gotenberg"]).default("basic"),
+  GOTENBERG_URL: z.string().default("http://localhost:3005"),
+  // Run the in-process scheduler (invoices, fines, absence SMS, scheduled SMS, dunning). Enable on ONE instance only.
+  JOBS_ENABLED: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
 
   // --- Feature Flags ---
   FEATURE_LIBRARY: z.enum(["true", "false"]).default("true"),
@@ -202,6 +236,27 @@ export const parseEnv = (
       }
       if (!rawEnv.DATABASE_URL) {
         missingProdVars.push("DATABASE_URL (required in production)");
+      }
+      if (parsed.DB_DRIVER && parsed.DB_DRIVER !== "postgres") {
+        missingProdVars.push("DB_DRIVER must be 'postgres' in production");
+      }
+      if (!rawEnv.PLATFORM_JWT_SECRET || rawEnv.PLATFORM_JWT_SECRET.length < 32) {
+        missingProdVars.push("PLATFORM_JWT_SECRET (min 32 chars, must differ from tenant JWT secret)");
+      } else if (
+        rawEnv.PLATFORM_JWT_SECRET === rawEnv.JWT_ACCESS_SECRET ||
+        rawEnv.PLATFORM_JWT_SECRET === rawEnv.JWT_SECRET
+      ) {
+        missingProdVars.push("PLATFORM_JWT_SECRET must differ from JWT_ACCESS_SECRET / JWT_SECRET");
+      }
+      const accessSecret = rawEnv.JWT_ACCESS_SECRET || rawEnv.JWT_SECRET || "";
+      if (accessSecret && accessSecret.length < 32) {
+        missingProdVars.push("JWT_ACCESS_SECRET/JWT_SECRET must be at least 32 chars");
+      }
+      if (parsed.EMAIL_DRIVER === "resend" && !parsed.RESEND_API_KEY) {
+        missingProdVars.push("RESEND_API_KEY (required when EMAIL_DRIVER=resend)");
+      }
+      if (parsed.SMS_DRIVER === "console") {
+        missingProdVars.push("SMS_DRIVER must be a real gateway (bulksmsbd | alpha | ssl_wireless) in production");
       }
       if (parsed.STORAGE_DRIVER === "r2") {
         if (!parsed.R2_ACCOUNT_ID) missingProdVars.push("R2_ACCOUNT_ID");

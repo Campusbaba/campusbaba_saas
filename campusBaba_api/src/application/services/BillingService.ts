@@ -1,3 +1,5 @@
+import { DurableCollection } from "../../ports/PersistencePort";
+import { mapCollection, singletonCollection } from "../../shared/durableMap";
 import { AuditPort, ClockPort, IdGeneratorPort } from "../../ports";
 import {
   PlatformSaasService,
@@ -155,6 +157,13 @@ export class BillingService {
       supportEmail: "billing@campusbaba.com",
       updatedAt: deps.clock.now(),
     };
+  }
+
+  durableCollections(): DurableCollection[] {
+    return [
+      singletonCollection("billing.settings", () => this.settings, (v) => (this.settings = v as PaymentSettings)),
+      mapCollection("billing.submissions", this.submissions),
+    ];
   }
 
   // ─── Platform payment settings (managed from RMS) ────────────────────────

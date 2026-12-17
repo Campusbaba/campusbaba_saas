@@ -73,6 +73,39 @@ export const authOptions: NextAuthOptions = {
         }
       },
     }),
+    // Platform support sessions: the RMS issues a 15-minute tenant token (read-only by default).
+    CredentialsProvider({
+      id: "support-session",
+      name: "Support session",
+      credentials: {
+        token: { label: "Token", type: "text" },
+        tenantId: { label: "Tenant ID", type: "text" },
+      },
+      async authorize(credentials) {
+        const token = String(credentials?.token || "");
+        const tenantId = String(credentials?.tenantId || "").trim().toLowerCase();
+        if (!token || !tenantId) throw new Error("Support session link is incomplete");
+        const res = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"}/auth/me`,
+          { headers: { Authorization: `Bearer ${token}`, "x-tenant-id": tenantId } }
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success || !data.data?.impersonatedBy) {
+          throw new Error(data.message || "Support session is invalid or expired");
+        }
+        return {
+          id: data.data.id,
+          email: data.data.email,
+          role: data.data.role,
+          referenceId: data.data.referenceId,
+          name: "Platform support",
+          accessToken: token,
+          profile: { firstName: "Platform", lastName: "Support" },
+          tenantId,
+          impersonationMode: data.data.impersonationMode || "read",
+        } as any;
+      },
+    }),
   ],
   callbacks: {
     async jwt({ token, user, trigger, session }) {
@@ -83,6 +116,7 @@ export const authOptions: NextAuthOptions = {
         token.accessToken = user.accessToken;
         token.profile = user.profile;
         (token as any).tenantId = (user as any).tenantId;
+        (token as any).impersonationMode = (user as any).impersonationMode || null;
       }
       if (trigger === "update" && session) {
         if (session.email) token.email = session.email;
@@ -101,6 +135,7 @@ export const authOptions: NextAuthOptions = {
         session.user.accessToken = token.accessToken as string;
         session.user.profile = token.profile as any;
         (session.user as any).tenantId = (token as any).tenantId as string | undefined;
+        (session.user as any).impersonationMode = (token as any).impersonationMode || null;
       }
       return session;
     },

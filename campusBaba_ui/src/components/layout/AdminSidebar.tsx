@@ -5,6 +5,7 @@ import {
     BookOpen, Building2, DoorOpen, CalendarCheck, Clock, FilePen,
     CreditCard, Wallet, Bell, BarChart3, TrendingDown, DollarSign, TrendingUp, ClipboardCheck,
     ShieldCheck, Layers, Library, MessageSquare, Smartphone,
+    School, Receipt, UserPlus, BadgeCheck, Upload, CalendarRange, Bus, Rocket, IdCard,
 } from "lucide-react";
 import { useGovernance } from "@/hooks/useGovernance";
 import { useAuth } from "@/hooks/useAuth";
@@ -19,6 +20,17 @@ export function AdminSidebar() {
 
     const navItems: NavItemOrGroup[] = [
         { labelKey: "common.pages.dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
+        { labelKey: "Setup & support", href: "/admin/setup", icon: Rocket },
+        {
+            labelKey: "Front office",
+            icon: UserPlus,
+            items: [
+                { labelKey: "Admissions", href: "/admin/admissions", icon: UserPlus },
+                { labelKey: "Fees & collection", href: "/admin/fees", icon: Receipt },
+                { labelKey: "Certificates", href: "/admin/documents", icon: IdCard },
+                { labelKey: "Import students", href: "/admin/import", icon: Upload },
+            ],
+        },
         {
             labelKey: "sidebar.groups.users",
             icon: Users,
@@ -33,10 +45,14 @@ export function AdminSidebar() {
             labelKey: "sidebar.groups.academics",
             icon: BookOpen,
             items: [
+                { labelKey: "Sessions, subjects & promotion", href: "/admin/academics", icon: School },
                 { labelKey: "common.pages.departments", href: "/admin/departments", icon: Building2 },
                 { labelKey: "common.pages.courses", href: "/admin/courses", icon: BookOpen },
                 ...(batchesEnabled
-                    ? [{ labelKey: "sidebar.items.coachingBatches", href: "/admin/batches", icon: Layers }]
+                    ? [
+                          { labelKey: "sidebar.items.coachingBatches", href: "/admin/batches", icon: Layers },
+                          { labelKey: "Coaching schedule & pay", href: "/admin/coaching", icon: CalendarRange },
+                      ]
                     : []),
                 ...(libraryEnabled
                     ? [{ labelKey: "sidebar.items.studyLibrary", href: "/admin/library", icon: Library }]
@@ -66,6 +82,8 @@ export function AdminSidebar() {
                   },
               ]
             : []),
+        { labelKey: "HR & payroll", href: "/admin/hr", icon: BadgeCheck },
+        { labelKey: "Transport, hostel & library", href: "/admin/operations", icon: Bus },
         {
             labelKey: "sidebar.groups.expenseManagement",
             icon: Wallet,
@@ -79,7 +97,10 @@ export function AdminSidebar() {
             items: [
                 { labelKey: "common.pages.notices", href: "/admin/notices", icon: Bell },
                 ...(smsEnabled
-                    ? [{ labelKey: "sidebar.items.smsGateway", href: "/admin/sms", icon: MessageSquare }]
+                    ? [
+                          { labelKey: "SMS centre", href: "/admin/comms", icon: MessageSquare },
+                          { labelKey: "sidebar.items.smsGateway", href: "/admin/sms", icon: Smartphone },
+                      ]
                     : []),
             ],
         },

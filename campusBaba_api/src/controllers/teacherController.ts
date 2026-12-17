@@ -7,6 +7,20 @@ import {
   createPaginationResult,
 } from "../utils/pagination";
 import { container } from "../composition/container";
+import { resolveScope } from "../middlewares/accessScope";
+import { auditTenant } from "./controllerContext";
+
+/** Directory view of a teacher for non-staff (no salary, NID, address, bank, personal phone). */
+const TEACHER_DIRECTORY_FIELDS = [
+  "_id", "id", "teacherId", "firstName", "lastName", "designation", "departmentId", "subjects",
+  "specialization", "qualification", "email", "photoUrl", "profileImage", "status",
+];
+function directoryView(t: any) {
+  const out: any = {};
+  for (const k of TEACHER_DIRECTORY_FIELDS) if (t?.[k] !== undefined) out[k] = t[k];
+  return out;
+}
+const PROTECTED_TEACHER_FIELDS = ["teacherId", "_id", "id", "tenant_id", "staffKind"];
 
 export const createTeacher = asyncHandler(
   async (req: Request, res: Response) => {
@@ -32,6 +46,7 @@ export const createTeacher = asyncHandler(
     const seq = await nextSequence("teacher");
     const teacherId = `TCH-${String(seq).padStart(4, "0")}`;
     const teacher = await Teacher.create({ ...req.body, teacherId });
+    await auditTenant(req, "teacher.created", "Teacher", String(teacher._id || teacher.id), { teacherId });
 
     res.status(201).json({
       success: true,
@@ -71,7 +86,9 @@ export const getAllTeachers = asyncHandler(
       Teacher.countDocuments(filter),
     ]);
 
-    const result = createPaginationResult(teachers, total, page, limit);
+    const scope = resolveScope(req);
+    const visible = scope.all ? teachers : teachers.map(directoryView);
+    const result = createPaginationResult(visible, total, page, limit);
 
     res.status(200).json({
       success: true,
@@ -91,9 +108,11 @@ export const getTeacherById = asyncHandler(
       throw new AppError(404, "Teacher not found");
     }
 
+    const scope = resolveScope(req);
+    const self = scope.role === "teacher" && scope.referenceId === String(req.params.id);
     res.status(200).json({
       success: true,
-      data: teacher,
+      data: scope.all || self ? teacher : directoryView(teacher),
     });
   }
 );
@@ -125,10 +144,20 @@ export const updateTeacher = asyncHandler(
       }
     }
 
-    const teacher = await Teacher.findByIdAndUpdate(req.params.id, req.body, {
+    const patch: any = { ...req.body };
+    for (const k of PROTECTED_TEACHER_FIELDS) delete patch[k];
+    const teacher = await Teacher.findByIdAndUpdate(req.params.id, patch, {
       new: true,
       runValidators: true,
     });
+    const sensitive = ["salary", "status", "designation", "departmentId"].filter(
+      (k) => patch[k] !== undefined && String(patch[k]) !== String((existing as any)[k])
+    );
+    if (sensitive.length) {
+      await auditTenant(req, "teacher.updated", "Teacher", req.params.id, {
+        changes: Object.fromEntries(sensitive.map((k) => [k, { from: (existing as any)[k] ?? null, to: patch[k] }])),
+      });
+    }
 
     res.status(200).json({
       success: true,
@@ -145,6 +174,10 @@ export const deleteTeacher = asyncHandler(
     if (!teacher) {
       throw new AppError(404, "Teacher not found");
     }
+    await auditTenant(req, "teacher.deleted", "Teacher", req.params.id, {
+      teacherId: teacher.teacherId,
+      name: [teacher.firstName, teacher.lastName].filter(Boolean).join(" "),
+    });
 
     res.status(200).json({
       success: true,

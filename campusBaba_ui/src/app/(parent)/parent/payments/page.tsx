@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Payment } from "@/types/viewModels";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
+import { FeeInvoicesCard } from "@/components/fees/FeeInvoicesCard";
 
 export default function ParentPaymentsPage() {
     const { t } = useTranslation();
@@ -61,6 +62,7 @@ export default function ParentPaymentsPage() {
                         </Select>
                     </div>
                 )}
+                <FeeInvoicesCard studentId={selectedStudentId} />
                 <h2 className="text-base font-semibold text-foreground">
                     {t("parentPortal.payments.paymentHistory")}{selectedStudent ? ` — ${selectedStudent.firstName} ${selectedStudent.lastName}` : ""}
                 </h2>

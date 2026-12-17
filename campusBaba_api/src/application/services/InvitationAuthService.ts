@@ -1,3 +1,5 @@
+import { DurableCollection } from "../../ports/PersistencePort";
+import { mapCollection } from "../../shared/durableMap";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { AuditPort, ClockPort, IdGeneratorPort } from "../../ports";
@@ -24,6 +26,7 @@ export interface TenantJwtClaims {
   referenceId: string;
   tenantId: string;
   impersonatedBy?: string;
+  impersonationMode?: "read" | "write";
 }
 
 /**
@@ -60,6 +63,10 @@ export class InvitationAuthService {
       audit: AuditPort;
     }
   ) {}
+
+  durableCollections(): DurableCollection[] {
+    return [mapCollection("auth.refresh_tokens", this.refreshTokens)];
+  }
 
   private hashToken(rawToken: string): string {
     return crypto.createHash("sha256").update(rawToken).digest("hex");
@@ -294,6 +301,18 @@ export class InvitationAuthService {
     return nextPair;
   }
 
+  /** Revokes every refresh token of a user (password reset / credential change / deactivation). */
+  revokeAllForUser(userId: string, tenantId: string): number {
+    let n = 0;
+    for (const t of this.refreshTokens.values()) {
+      if (t.userId === userId && t.tenantId === tenantId && !t.revokedAt) {
+        t.revokedAt = this.deps.clock.now();
+        n++;
+      }
+    }
+    return n;
+  }
+
   revokeRefreshToken(rawRefreshToken: string): void {
     const hash = this.hashToken(rawRefreshToken);
     const stored = this.refreshTokens.get(hash);
@@ -326,6 +345,7 @@ export class InvitationAuthService {
       referenceId: decoded.referenceId,
       tenantId: decoded.tenantId,
       impersonatedBy: decoded.impersonatedBy,
+      impersonationMode: decoded.impersonatedBy ? (decoded.impersonationMode === "write" ? "write" : "read") : undefined,
     };
   }
 }

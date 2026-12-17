@@ -2,8 +2,8 @@ import { PgRlsRepository } from "../infrastructure/persistence/postgres/PgRlsRep
 
 /**
  * Pure PostgreSQL Row-Level Security (RLS) Repositories.
- * All 16 tenant entities execute against the RLS-enforced PostgreSQL tables
- * (`app.current_tenant`) with zero MongoDB/Mongoose dependencies.
+ * Tenant entities are tenant-scoped (RLS) and persisted durably via DurabilityService.
+ * Teacher and Employee share the `staff` table, separated by the `staffKind` discriminator.
  */
 
 export const Counter = new PgRlsRepository("tenant_sequences");
@@ -11,7 +11,9 @@ export const Attendance = new PgRlsRepository("attendance_records");
 export const ClassRoom = new PgRlsRepository("class_sections");
 export const Course = new PgRlsRepository("courses");
 export const Department = new PgRlsRepository("departments");
-export const Employee = new PgRlsRepository("staff");
+export const Employee = new PgRlsRepository("staff", {
+  discriminator: { field: "staffKind", value: "employee", matchLegacy: (r) => !r.teacherId },
+});
 export const Exam = new PgRlsRepository("exams");
 export const ExamMark = new PgRlsRepository("exam_marks");
 export const Expense = new PgRlsRepository("expenses");
@@ -20,7 +22,9 @@ export const Parent = new PgRlsRepository("guardians");
 export const Payment = new PgRlsRepository("payments");
 export const Routine = new PgRlsRepository("timetable_entries");
 export const Student = new PgRlsRepository("students");
-export const Teacher = new PgRlsRepository("staff");
+export const Teacher = new PgRlsRepository("staff", {
+  discriminator: { field: "staffKind", value: "teacher", matchLegacy: (r) => !!r.teacherId },
+});
 export const User = new PgRlsRepository("tenant_memberships", {
   hashPasswordField: true,
 });

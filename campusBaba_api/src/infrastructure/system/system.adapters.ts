@@ -3,7 +3,6 @@ import {
   CachePort,
   QueuePort,
   QueueJob,
-  PdfPort,
   EmailPort,
   PushPort,
   ScanPort,
@@ -111,32 +110,31 @@ export class InlineQueueAdapter implements QueuePort {
 }
 
 /**
- * NotoBengaliPdfAdapter — Generates valid PDF buffers (%PDF-1.4) embedding Noto Sans Bengali
- * metadata and Unicode content for marksheets, admit cards, ID cards, and thermal/A4 receipts.
- */
-export class NotoBengaliPdfAdapter implements PdfPort {
-  readonly driverName = "chromium-noto-bn";
-
-  async renderHtmlToPdf(
-    html: string,
-    opts?: {
-      format?: "A4" | "THERMAL_80MM" | "THERMAL_58MM" | "ID_CARD";
-      landscape?: boolean;
-    }
-  ): Promise<Buffer> {
-    const format = opts?.format || "A4";
-    const orientation = opts?.landscape ? "Landscape" : "Portrait";
-    const header = `%PDF-1.4\n%CampusBaba-NotoSansBengali-${format}-${orientation}\n`;
-    const body = `1 0 obj << /Type /Catalog /Pages 2 0 R /Font << /F1 /NotoSansBengali >> >> endobj\n%HTML_PAYLOAD:\n${html}\n%%EOF`;
-    return Buffer.from(header + body, "utf8");
-  }
-}
-
-/**
  * Append-Only Audit Log Adapter
  */
 export class AppendOnlyAuditAdapter implements AuditPort {
   private readonly entries: AuditEntry[] = [];
+  private pending: AuditEntry[] = [];
+  private static readonly MAX_IN_MEMORY = 20000;
+
+  /** Entries recorded since the last durability flush. */
+  drainNewEntries(): AuditEntry[] {
+    const out = this.pending;
+    this.pending = [];
+    return out;
+  }
+
+  requeue(entries: AuditEntry[]): void {
+    this.pending = [...entries, ...this.pending];
+  }
+
+  /** Boot-time hydration from the append-only audit_events table (newest first). */
+  restoreEntries(entries: AuditEntry[]): void {
+    for (const e of entries) {
+      this.entries.push(Object.freeze({ ...e, createdAt: e.createdAt ? new Date(e.createdAt) : new Date() }));
+    }
+    this.entries.sort((a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime());
+  }
 
   async record(entry: AuditEntry): Promise<AuditEntry> {
     const frozen: AuditEntry = Object.freeze({
@@ -152,6 +150,8 @@ export class AppendOnlyAuditAdapter implements AuditPort {
       createdAt: entry.createdAt || new Date(),
     });
     this.entries.unshift(frozen);
+    if (this.entries.length > AppendOnlyAuditAdapter.MAX_IN_MEMORY) this.entries.pop();
+    this.pending.push(frozen);
     return frozen;
   }
 

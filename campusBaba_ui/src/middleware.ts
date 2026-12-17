@@ -58,9 +58,11 @@ export const config = {
   matcher: [
     /*
      * Match everything except:
-     * - /login, /register/*, /onboarding (public)
+     * - /login, /register/*, /onboarding, /forgot-password, /support-session,
+     *   /admission (public enquiry form), /verify (certificate check),
+     *   /payment-result (gateway return page) — public
      * - _next static files, api routes, favicon
      */
-    "/((?!login|register|onboarding|api|_next/static|_next/image|favicon.ico).*)",
+    "/((?!login|register|onboarding|forgot-password|support-session|admission|verify|payment-result|api|_next/static|_next/image|favicon.ico).*)",
   ],
 };

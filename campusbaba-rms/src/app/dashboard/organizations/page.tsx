@@ -149,8 +149,11 @@ export default function OrganizationsPage() {
           toast.success(`${confirmAction.tenant.name} has been activated`);
           break;
         case "delete":
-          await deleteOrganization(confirmAction.tenant._id);
-          toast.success(`${confirmAction.tenant.name} has been deleted`);
+          {
+            const reason = prompt(`Why should ${confirmAction.tenant.name} be purged? (min 10 characters)`) || "";
+            await deleteOrganization(confirmAction.tenant._id, reason);
+            toast.success("Purge requested. A second platform admin must approve it in Approvals.");
+          }
           break;
       }
       fetchTenants();

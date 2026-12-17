@@ -113,3 +113,15 @@ export function isWithinBtrcPromotionalWindow(utcDate: Date = new Date()): boole
   const dhakaHour = (utcDate.getUTCHours() + 6) % 24;
   return dhakaHour >= 9 && dhakaHour < 21;
 }
+
+/**
+ * Normalises a Bangladeshi mobile number to E.164 without '+' (8801XXXXXXXXX).
+ * Accepts 01XXXXXXXXX, 8801XXXXXXXXX, +8801XXXXXXXXX (spaces/dashes ignored). Returns null if invalid.
+ */
+export function normalizeBdMsisdn(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  let n = String(raw).replace(/[\s()-]/g, "");
+  if (n.startsWith("+")) n = n.slice(1);
+  if (/^01[3-9]\d{8}$/.test(n)) n = `88${n}`;
+  return /^8801[3-9]\d{8}$/.test(n) ? n : null;
+}

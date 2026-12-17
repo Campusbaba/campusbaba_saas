@@ -18,6 +18,18 @@ router.post(
   authController.register
 );
 
+// Self-service password reset (OTP by SMS/email; tight per-IP limits)
+router.post(
+  "/forgot-password",
+  rateLimit({ windowSeconds: 900, maxRequests: 5, keyPrefix: "tenant_forgot" }),
+  authController.forgotPassword
+);
+router.post(
+  "/reset-password",
+  rateLimit({ windowSeconds: 900, maxRequests: 10, keyPrefix: "tenant_reset" }),
+  authController.resetPassword
+);
+
 // P0-7 Fix: Refresh token rotation & logout revocation
 router.post("/refresh", authController.refreshSession);
 router.post("/logout", authController.logout);

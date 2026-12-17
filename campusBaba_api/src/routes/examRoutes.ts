@@ -1,45 +1,26 @@
 import { Router } from "express";
 import * as examController from "../controllers/examController";
+import { authorize } from "../middlewares/authMiddleware";
+import { PERMISSIONS } from "../domain/rbac/Permissions";
 import { validateRequest } from "../middlewares/validateRequest";
-import {
-  createExamSchema,
-  updateExamSchema,
-  createExamMarkSchema,
-  updateExamMarkSchema,
-} from "../validators";
+import { createExamSchema, updateExamSchema, createExamMarkSchema, updateExamMarkSchema } from "../validators";
 
+// Every route declares its permission (enforced in CI by scripts/check-route-authz.ts).
 const router = Router();
 
-// Exam marks routes (must be before /:id to avoid being caught as id="marks")
-router.post(
-  "/marks",
-  validateRequest(createExamMarkSchema),
-  examController.createExamMark,
-);
-router.get("/marks", examController.getAllExamMarks);
-router.get(
-  "/marks/classroom/:classRoomId",
-  examController.getExamMarksByClassRoom,
-);
-router.get("/marks/student/:studentId", examController.getStudentExamResults);
-router.get("/marks/:id", examController.getExamMarkById);
-router.put(
-  "/marks/:id",
-  validateRequest(updateExamMarkSchema),
-  examController.updateExamMark,
-);
-router.delete("/marks/:id", examController.deleteExamMark);
-
-// Exam routes
-router.post("/", validateRequest(createExamSchema), examController.createExam);
-router.get("/", examController.getAllExams);
-router.get("/classroom/:classRoomId", examController.getExamsByClassRoom);
-router.get("/:id", examController.getExamById);
-router.put(
-  "/:id",
-  validateRequest(updateExamSchema),
-  examController.updateExam,
-);
-router.delete("/:id", examController.deleteExam);
+router.post("/marks", authorize(PERMISSIONS.MARKS_EVALUATE), validateRequest(createExamMarkSchema), examController.createExamMark);
+router.get("/marks", authorize(PERMISSIONS.MARKS_READ), examController.getAllExamMarks);
+router.get("/marks/classroom/:classRoomId", authorize(PERMISSIONS.MARKS_READ), examController.getExamMarksByClassRoom);
+router.get("/marks/student/:studentId", authorize(PERMISSIONS.MARKS_READ), examController.getStudentExamResults);
+router.get("/marks/:id", authorize(PERMISSIONS.MARKS_READ), examController.getExamMarkById);
+router.put("/marks/:id", authorize(PERMISSIONS.MARKS_EVALUATE), validateRequest(updateExamMarkSchema), examController.updateExamMark);
+router.delete("/marks/:id", authorize(PERMISSIONS.MARKS_EDIT_PUBLISHED), examController.deleteExamMark);
+router.post("/:id/workflow", authorize(PERMISSIONS.EXAMS_READ), examController.transitionExamResult);
+router.post("/", authorize(PERMISSIONS.EXAMS_WRITE), validateRequest(createExamSchema), examController.createExam);
+router.get("/", authorize(PERMISSIONS.EXAMS_READ), examController.getAllExams);
+router.get("/classroom/:classRoomId", authorize(PERMISSIONS.EXAMS_READ), examController.getExamsByClassRoom);
+router.get("/:id", authorize(PERMISSIONS.EXAMS_READ), examController.getExamById);
+router.put("/:id", authorize(PERMISSIONS.EXAMS_WRITE), validateRequest(updateExamSchema), examController.updateExam);
+router.delete("/:id", authorize(PERMISSIONS.EXAMS_WRITE), examController.deleteExam);
 
 export default router;
