@@ -4,6 +4,7 @@ import { container } from "../composition/container";
 import { RlsTenantStore } from "../infrastructure/persistence/postgres/rlsTransaction";
 import { dunningQueue, sendRenewalReminder, listAllSupportTickets, revenueLedger, setupChecklist, tenantHealth, withTenantTicket } from "../application/modules/platformOps";
 import { adjustSmsCredits, InsufficientSmsCreditsError } from "../application/modules/notifications";
+import { demoTenants, isDemoTenant, lastDemoReset, resetDemoTenant } from "../seed/demoData";
 
 /** RMS console read models and actions: revenue, health, dunning, onboarding, support, SMS credits. */
 const fail = (res: Response, status: number, message: string) => res.status(status).json({ success: false, message });
@@ -80,4 +81,25 @@ export const replySupportTicket = async (req: Request, res: Response) => {
   if (!updated) return fail(res, 404, "Ticket not found");
   await platformAudit(req, "platform.support_replied", req.params.tenant, { ticketId: req.params.ticketId, internal: parsed.data.internal });
   res.json({ success: true, data: updated });
+};
+
+// ---------------------------------------------------------------------------
+// Demo workspaces (DEMO_TENANTS): list and reset to fresh demo data
+// ---------------------------------------------------------------------------
+
+export const listDemoWorkspaces = async (_req: Request, res: Response) => {
+  const data = demoTenants().map((slug) => {
+    const rec = container.platformSaas.getTenant(slug);
+    return { slug, name: rec?.name || null, exists: !!rec, lastResetAt: lastDemoReset(slug), autoResetHours: container.config.demo.autoResetHours };
+  });
+  res.json({ success: true, data });
+};
+
+export const resetDemoWorkspace = async (req: Request, res: Response) => {
+  const slug = String(req.params.slug || "").toLowerCase();
+  if (!isDemoTenant(slug)) return fail(res, 403, `'${slug}' is not listed in DEMO_TENANTS and cannot be reset.`);
+  if (!container.platformSaas.getTenant(slug)) return fail(res, 404, "Tenant not found");
+  const summary = await resetDemoTenant(slug);
+  await platformAudit(req, "platform.demo_reset", slug, { ...summary });
+  res.json({ success: true, message: `Demo data for '${slug}' has been reset.`, data: summary });
 };

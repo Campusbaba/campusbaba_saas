@@ -2,6 +2,8 @@ import { SuperAdmin } from "../masterModels/SuperAdmin";
 import { config } from "./index";
 import { container } from "../composition/container";
 import { seedBangladeshArchetypeTenants } from "../seed/bdArchetypeSeeds";
+import { demoTenants, resetDemoTenant } from "../seed/demoData";
+import { RlsTenantStore } from "../infrastructure/persistence/postgres/rlsTransaction";
 
 /**
  * Boots the durable data layer. Fails fast: if the database cannot be reached the
@@ -24,6 +26,21 @@ export const connectDatabase = async (): Promise<void> => {
   if (!restored && config.app.nodeEnv !== "production" && container.platformSaas.listAllTenants().length === 0) {
     seedBangladeshArchetypeTenants(container);
     console.log("✅ Seeded Bangladesh institution archetypes (development only)");
+  }
+
+  // Demo workspaces that only hold the minimal login seed get the full demo dataset once.
+  if (config.app.nodeEnv !== "test") {
+    for (const slug of demoTenants()) {
+      if (!container.platformSaas.getTenant(slug)) continue;
+      const students = RlsTenantStore.runWithTenantContext({ tenantId: slug, tenantSlug: slug }, () => container.rlsStore.findMany("students").length);
+      if (students >= 5) continue;
+      try {
+        const r = await resetDemoTenant(slug);
+        console.log(`✅ Demo workspace '${slug}' filled with demo data (${r.students} students, ${r.invoices} invoices, ${r.receipts} receipts) in ${r.durationMs} ms`);
+      } catch (e) {
+        console.error(`❌ Could not seed demo workspace '${slug}':`, (e as Error).message);
+      }
+    }
   }
 
   // First platform owner from SUPERADMIN_BOOTSTRAP_* (only when no platform admin exists yet).

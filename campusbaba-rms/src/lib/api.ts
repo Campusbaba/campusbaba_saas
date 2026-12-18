@@ -493,6 +493,24 @@ export async function sendDunningReminder(id: string) {
   return res.data;
 }
 
+export interface DemoWorkspace {
+  slug: string;
+  name: string | null;
+  exists: boolean;
+  lastResetAt: string | null;
+  autoResetHours: number;
+}
+
+export async function getDemoWorkspaces(): Promise<{ data: DemoWorkspace[] }> {
+  const res = await api.get("/superadmin/demo-workspaces");
+  return res.data;
+}
+
+export async function resetDemoWorkspace(slug: string) {
+  const res = await api.post(`/superadmin/demo-workspaces/${encodeURIComponent(slug)}/reset`);
+  return res.data as { message: string; data: { students: number; invoices: number; receipts: number; durationMs: number } };
+}
+
 export async function adjustSmsCredits(id: string, delta: number, reason: string) {
   const res = await api.post(`/superadmin/tenants/${id}/sms-credits`, { delta, reason });
   return res.data as { data: { balance: number } };

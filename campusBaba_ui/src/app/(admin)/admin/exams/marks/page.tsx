@@ -58,11 +58,11 @@ export default function ExamMarksPage() {
     ], [t]);
 
     const gradeBadge = (grade: string) => (
-        <span className={`text-xs font-semibold px-2 py-0.5 rounded ${grade === "A+" || grade === "A" ? "bg-emerald-50 text-emerald-700" :
-            grade === "A-" || grade === "B" ? "bg-blue-50 text-blue-700" :
-                grade === "C" ? "bg-amber-50 text-amber-700" :
-                    grade === "D" ? "bg-orange-50 text-orange-700" :
-                        grade === "F" ? "bg-rose-50 text-rose-700" :
+        <span className={`text-xs font-semibold px-2 py-0.5 rounded ${grade === "A+" || grade === "A" ? "bg-success-bg text-success" :
+            grade === "A-" || grade === "B" ? "bg-primary-soft text-primary" :
+                grade === "C" ? "bg-warning-bg text-warning" :
+                    grade === "D" ? "bg-warning-bg text-warning" :
+                        grade === "F" ? "bg-danger-bg text-danger" :
                             "bg-muted text-muted-foreground"
             }`}>{grade || "—"}</span>
     );
@@ -193,7 +193,7 @@ export default function ExamMarksPage() {
         {
             id: "studentId", accessorKey: "studentId", header: t("exams.studentId"),
             cell: ({ getValue }) => (
-                <span className="font-mono text-xs bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded">
+                <span className="font-mono text-xs bg-primary-soft text-primary px-1.5 py-0.5 rounded">
                     {String(getValue() ?? "—")}
                 </span>
             ),
@@ -232,10 +232,10 @@ export default function ExamMarksPage() {
                 r.gradePoint !== null ? (
                     <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded ${
                         r.gradePoint >= 5.0
-                            ? "bg-emerald-100 text-emerald-800"
+                            ? "bg-success-bg text-success"
                             : r.gradePoint > 0
-                            ? "bg-blue-50 text-blue-700"
-                            : "bg-rose-50 text-rose-700"
+                            ? "bg-primary-soft text-primary"
+                            : "bg-danger-bg text-danger"
                     }`}>
                         {r.gradePoint.toFixed(2)} / 5.00
                     </span>
@@ -274,12 +274,12 @@ export default function ExamMarksPage() {
             cell: ({ row: { original: r } }) => (
                 <div className="flex items-center gap-1.5">
                     {r.result === "Pass" && (
-                        <span className="flex items-center gap-1 text-emerald-600 text-xs font-medium">
+                        <span className="flex items-center gap-1 text-success text-xs font-medium">
                             <CheckCircle2 size={13} />{t("exams.pass")}
                         </span>
                     )}
                     {r.result === "Fail" && (
-                        <span className="flex items-center gap-1 text-rose-600 text-xs font-medium">
+                        <span className="flex items-center gap-1 text-danger text-xs font-medium">
                             <XCircle size={13} />{t("exams.fail")}
                         </span>
                     )}
@@ -354,7 +354,7 @@ export default function ExamMarksPage() {
     return (
         <>
             <Header title={t("common.pages.exammarks")} />
-            <main className="p-5 space-y-5">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
                 {/* Selectors */}
                 <div className="card p-5 space-y-4">
                     <h2 className="text-sm font-semibold text-foreground">{t("exams.selectClassroomAndExam")}</h2>
@@ -393,25 +393,25 @@ export default function ExamMarksPage() {
                     {/* Exam summary */}
                     {selectedExam && (
                         <div className="flex flex-wrap gap-3 pt-1">
-                            <span className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded">
+                            <span className="text-xs bg-primary-soft text-primary px-2 py-1 rounded">
                                 {t("exams.totalMarks")}: <strong>{selectedExam.totalMarks}</strong>
                             </span>
-                            <span className="text-xs bg-rose-50 text-rose-700 px-2 py-1 rounded">
+                            <span className="text-xs bg-danger-bg text-danger px-2 py-1 rounded">
                                 {t("exams.passingMarks")}: <strong>{selectedExam.passingMarks}</strong>
                             </span>
-                            <span className="text-xs bg-emerald-50 text-emerald-700 px-2 py-1 rounded">
+                            <span className="text-xs bg-success-bg text-success px-2 py-1 rounded">
                                 {t("exams.pass")}: <strong>{passCount}</strong>
                             </span>
-                            <span className="text-xs bg-red-50 text-red-700 px-2 py-1 rounded">
+                            <span className="text-xs bg-danger-bg text-danger px-2 py-1 rounded">
                                 {t("exams.fail")}: <strong>{failCount}</strong>
                             </span>
-                            <span className="text-xs bg-amber-50 text-amber-700 px-2 py-1 rounded">
+                            <span className="text-xs bg-warning-bg text-warning px-2 py-1 rounded">
                                 {t("exams.pending")}: <strong>{pendingCount}</strong>
                             </span>
-                            <span className="text-xs bg-indigo-50 text-indigo-700 px-2 py-1 rounded font-mono">
+                            <span className="text-xs bg-primary-soft text-primary px-2 py-1 rounded font-mono">
                                 Class Avg GPA: <strong>{avgClassGpa} / 5.00</strong>
                             </span>
-                            <span className="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded font-mono">
+                            <span className="text-xs bg-success-bg text-success px-2 py-1 rounded font-mono">
                                 A+ (5.00 GP): <strong>{aPlusCount}</strong>
                             </span>
                         </div>

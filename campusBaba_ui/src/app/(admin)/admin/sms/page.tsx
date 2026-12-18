@@ -61,7 +61,7 @@ export default function AdminSmsPage() {
   return (
     <div className="flex flex-col min-h-screen">
       <Header title="BTRC SMS Broadcast" />
-      <main className="p-5 space-y-6 flex-1">
+      <main className="mx-auto w-full max-w-[1600px] flex-1 space-y-5 p-4 sm:p-6 animate-in-page">
         <div>
           <h2 className="text-xl font-semibold tracking-tight flex items-center gap-2">
             <MessageSquare className="h-5 w-5 text-primary" />

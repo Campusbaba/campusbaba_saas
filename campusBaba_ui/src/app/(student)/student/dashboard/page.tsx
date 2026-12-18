@@ -2,7 +2,10 @@
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Header } from "@/components/layout/Header";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import Link from "next/link";
+import { ChartTooltip, EmptyState, KpiCard, PageBody, Panel } from "@/components/kit";
+import { FeeInvoicesCard } from "@/components/fees/FeeInvoicesCard";
+import { greeting, pct } from "@/lib/format";
 import { usePayments } from "@/hooks/usePayments";
 import { useAttendance } from "@/hooks/useAttendance";
 import { useStudents } from "@/hooks/useStudents";
@@ -10,21 +13,14 @@ import { useExams } from "@/hooks/useExams";
 import { useExamMarks } from "@/hooks/useExamMarks";
 import { useRoutines } from "@/hooks/useRoutines";
 import { useAuth } from "@/hooks/useAuth";
-import { CreditCard, CalendarCheck, GraduationCap, BookOpen, FileCheck, LayoutList } from "lucide-react";
+import { useHydrated } from "@/hooks/useHydrated";
+import { CreditCard, CalendarCheck, BookOpen, FileCheck } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import {
-    LineChart,
-    Line,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    Legend,
-    ResponsiveContainer,
-} from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Badge } from "@/components/ui/badge";
 
 export default function StudentDashboard() {
+  const hydrated = useHydrated();
     const { t } = useTranslation();
     const { referenceId } = useAuth();
     const { student, loading: sLoading, fetchStudent } = useStudents();
@@ -64,7 +60,7 @@ export default function StudentDashboard() {
 
     const totalPaid = payments.filter((p) => p.paymentStatus === "paid").reduce((acc, p) => acc + p.amount, 0);
     const pendingAmount = payments.filter((p) => p.paymentStatus !== "paid").reduce((acc, p) => acc + p.amount, 0);
-    const presentDays = attendances.filter((a) => a.status === "present").length;
+    const presentDays = attendances.filter((a) => a.status === "present" || a.status === "late").length;
     const totalDays = attendances.length;
     const attendanceRate = totalDays > 0 ? Math.round((presentDays / totalDays) * 100) : null;
     const upcomingExams = exams.filter((e) => e.status === "scheduled").length;
@@ -84,7 +80,7 @@ export default function StudentDashboard() {
             const month = new Date(curr.date).toLocaleDateString('default', { month: 'short' });
             if (!acc[month]) acc[month] = { present: 0, absent: 0, total: 0 };
             acc[month].total++;
-            if (curr.status === 'present') acc[month].present++;
+            if (curr.status === 'present' || curr.status === 'late') acc[month].present++;
             else acc[month].absent++;
             return acc;
         }, {} as Record<string, { present: number; absent: number; total: number }>);
@@ -97,154 +93,81 @@ export default function StudentDashboard() {
 
     const loading = sLoading || pLoading || aLoading;
 
-    if (loading && !student) {
-        return (
-            <>
-                <Header title={t("dashboard.title")} />
-                <main className="p-5 flex items-center justify-center h-[calc(100vh-64px)]">
-                    <div className="text-muted-foreground">{t("studentPortal.dashboard.loading")}</div>
-                </main>
-            </>
-        );
-    }
+    const nextExams = exams.filter((e) => e.status === "scheduled").slice(0, 4);
+    const recentMarks = marks.slice(0, 6);
 
     return (
         <>
             <Header title={t("studentPortal.dashboard.title")} />
-            <main className="p-5 space-y-6">
-                {/* Stats Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <Card>
-                        <CardContent className="p-6 flex items-center gap-4">
-                            <div className="p-3 rounded-full bg-green-50 text-green-600"><CreditCard size={24} /></div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground">{t("studentPortal.dashboard.feesPaid")}</p>
-                                <h3 className="text-2xl font-bold">{formatCurrency(totalPaid)}</h3>
-                                <p className="text-xs text-muted-foreground">
-                                    {pendingAmount > 0 ? t("studentPortal.dashboard.pendingAmount", { amount: formatCurrency(pendingAmount) }) : t("studentPortal.dashboard.allCleared")}
-                                </p>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardContent className="p-6 flex items-center gap-4">
-                            <div className="p-3 rounded-full bg-blue-50 text-blue-600"><CalendarCheck size={24} /></div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground">{t("studentPortal.dashboard.attendance")}</p>
-                                <h3 className="text-2xl font-bold">{attendanceRate !== null ? `${attendanceRate}%` : "—"}</h3>
-                                <p className="text-xs text-muted-foreground">{t("studentPortal.dashboard.daysPresent", { present: presentDays, total: totalDays })}</p>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardContent className="p-6 flex items-center gap-4">
-                            <div className="p-3 rounded-full bg-indigo-50 text-indigo-600"><BookOpen size={24} /></div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground">{t("studentPortal.dashboard.avgScore")}</p>
-                                <h3 className="text-2xl font-bold">{avgScore !== null ? `${avgScore}%` : "—"}</h3>
-                                <p className="text-xs text-muted-foreground">{t("studentPortal.dashboard.examsGraded", { count: marks.length })}</p>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardContent className="p-6 flex items-center gap-4">
-                            <div className="p-3 rounded-full bg-purple-50 text-purple-600"><GraduationCap size={24} /></div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground">{t("studentPortal.dashboard.classroom")}</p>
-                                <h3 className="text-lg font-bold truncate max-w-[150px]">{classroomName}</h3>
-                                <p className="text-xs text-muted-foreground">{t("studentPortal.dashboard.courseLabel", { name: (student?.classRoomId as { courseId?: { name?: string } })?.courseId?.name ?? "—" })}</p>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardContent className="p-6 flex items-center gap-4">
-                            <div className="p-3 rounded-full bg-orange-50 text-orange-600"><FileCheck size={24} /></div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground">{t("studentPortal.dashboard.upcomingExams")}</p>
-                                <h3 className="text-2xl font-bold">{upcomingExams}</h3>
-                                <p className="text-xs text-muted-foreground">{t("studentPortal.dashboard.next7Days")}</p>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardContent className="p-6 flex items-center gap-4">
-                            <div className="p-3 rounded-full bg-teal-50 text-teal-600"><LayoutList size={24} /></div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground">{t("studentPortal.dashboard.subjects")}</p>
-                                <h3 className="text-2xl font-bold">{uniqueSubjects.length}</h3>
-                                <p className="text-xs text-muted-foreground">{(student?.classRoomId as { academicYear?: string })?.academicYear ?? t("studentPortal.dashboard.currentYear")}</p>
-                            </div>
-                        </CardContent>
-                    </Card>
+            <PageBody>
+                <div>
+                    <h2 className="text-2xl font-semibold tracking-tight">{hydrated ? greeting() : "Welcome"}{student?.firstName ? `, ${student.firstName}` : ""}</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">{classroomName !== "—" ? `${classroomName}` : "Your classes"}{student?.studentId ? ` · ID ${student.studentId}` : ""}</p>
                 </div>
 
-                {/* Charts Section */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <Card className="col-span-1">
-                        <CardHeader>
-                            <CardTitle className="text-base">{t("studentPortal.dashboard.attendanceTrend")}</CardTitle>
-                        </CardHeader>
-                        <CardContent className="h-[300px]">
-                            {attendanceChartData.length > 0 ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <KpiCard label={t("studentPortal.dashboard.attendance", "Attendance")} value={attendanceRate !== null ? `${attendanceRate}%` : "—"} hint={`${presentDays} of ${totalDays} days present`} icon={CalendarCheck} tone={attendanceRate !== null && attendanceRate < 75 ? "danger" : "success"} loading={loading && !student} />
+                    <KpiCard label={t("studentPortal.dashboard.avgScore", "Average score")} value={avgScore !== null ? `${avgScore}%` : "—"} hint={`${marks.length} results`} icon={BookOpen} tone="primary" loading={loading && !student} />
+                    <KpiCard label={t("studentPortal.dashboard.upcomingExams", "Upcoming exams")} value={String(upcomingExams)} hint={`${uniqueSubjects.length} subjects`} icon={FileCheck} tone="warning" loading={loading && !student} />
+                    <KpiCard label={t("studentPortal.dashboard.totalPaid", "Fees paid")} value={formatCurrency(totalPaid)} hint={pendingAmount > 0 ? `${formatCurrency(pendingAmount)} pending` : "All clear"} icon={CreditCard} tone={pendingAmount > 0 ? "danger" : "info"} loading={pLoading} />
+                </div>
+
+                <FeeInvoicesCard studentId={student?._id} />
+
+                <div className="grid gap-4 xl:grid-cols-3">
+                    <Panel className="xl:col-span-2" title="Attendance by month">
+                        {aLoading ? <div className="skeleton h-56 w-full" /> : attendanceChartData.length === 0 ? <EmptyState icon={CalendarCheck} title="No attendance yet" /> : (
+                            <div className="h-56">
                                 <ResponsiveContainer width="100%" height="100%">
-                                    <LineChart data={attendanceChartData}>
-                                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                        <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                                        <YAxis axisLine={false} tickLine={false} unit="%" />
-                                        <Tooltip
-                                            contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                                            cursor={{ stroke: 'var(--muted-foreground)', strokeWidth: 1, strokeDasharray: '4 4' }}
-                                        />
-                                        <Line
-                                            type="monotone"
-                                            dataKey="Attendance"
-                                            stroke="var(--primary)"
-                                            strokeWidth={3}
-                                            dot={{ r: 4, fill: "var(--background)", strokeWidth: 2 }}
-                                            activeDot={{ r: 6 }}
-                                        />
-                                    </LineChart>
+                                    <AreaChart data={attendanceChartData} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
+                                        <defs>
+                                            <linearGradient id="sAtt" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.3} />
+                                                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
+                                            </linearGradient>
+                                        </defs>
+                                        <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                                        <XAxis dataKey="name" tickLine={false} axisLine={false} />
+                                        <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} tickLine={false} axisLine={false} width={40} />
+                                        <Tooltip content={<ChartTooltip formatValue={(v) => pct(v)} />} />
+                                        <Area type="monotone" dataKey="Attendance" stroke="var(--chart-1)" strokeWidth={2} fill="url(#sAtt)" dot={{ r: 3 }} />
+                                    </AreaChart>
                                 </ResponsiveContainer>
-                            ) : (
-                                <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
-                                    {t("studentPortal.dashboard.noAttendanceData")}
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-
-                    {/* Fees Summary or Other Chart can go here - placeholder for now */}
-                    <Card className="col-span-1">
-                        <CardHeader>
-                            <CardTitle className="text-base">{t("studentPortal.dashboard.recentActivities")}</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="space-y-4">
-                                {exams.slice(0, 3).map((exam) => (
-                                    <div key={exam._id} className="flex items-center gap-3 pb-3 border-b border-border last:border-0">
-                                        <div className="p-2 rounded-full bg-orange-50 text-orange-600">
-                                            <FileCheck size={16} />
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="text-sm font-medium">{exam.name}</p>
-                                            <p className="text-xs text-muted-foreground">{formatDate(exam.date)} • {exam.startTime}</p>
-                                        </div>
-                                        <Badge variant="outline" className="text-xs capitalize">{exam.status}</Badge>
-                                    </div>
-                                ))}
-                                {exams.length === 0 && (
-                                    <div className="text-center py-4 text-sm text-muted-foreground">{t("studentPortal.dashboard.noRecentActivities")}</div>
-                                )}
                             </div>
-                        </CardContent>
-                    </Card>
+                        )}
+                    </Panel>
+                    <Panel title="Upcoming exams" actions={<Link href="/student/exams" className="text-xs font-medium text-primary hover:underline">Schedule</Link>}>
+                        {nextExams.length === 0 ? <EmptyState icon={FileCheck} title="No upcoming exams" /> : (
+                            <ul className="space-y-2">
+                                {nextExams.map((e) => (
+                                    <li key={e._id} className="rounded-lg border px-3 py-2">
+                                        <span className="block truncate text-sm font-medium">{e.name}</span>
+                                        <span className="block text-xs text-muted-foreground">{formatDate(e.date)}{e.startTime ? ` · ${e.startTime}` : ""}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Panel>
                 </div>
-            </main>
+
+                <Panel title="Recent results" actions={<Link href="/student/exams/marks" className="text-xs font-medium text-primary hover:underline">All results</Link>}>
+                    {recentMarks.length === 0 ? <EmptyState icon={BookOpen} title="No published results yet" /> : (
+                        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                            {recentMarks.map((m, i) => {
+                                const total = (m.examId as { totalMarks?: number })?.totalMarks ?? 100;
+                                const share = Math.round((m.marksObtained / total) * 100);
+                                return (
+                                    <div key={i} className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
+                                        <span className="min-w-0 flex-1 truncate text-sm">{(m.examId as { name?: string })?.name || "Exam"}</span>
+                                        <span className="text-sm font-medium tabular">{m.marksObtained}/{total}</span>
+                                        <Badge variant={share >= 80 ? "default" : share >= 40 ? "secondary" : "destructive"}>{m.grade || `${share}%`}</Badge>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </Panel>
+            </PageBody>
         </>
     );
 }

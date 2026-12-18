@@ -29,11 +29,11 @@ function getCourse(p: Payment): Course | null {
 }
 function statusColor(s: string) {
     switch (s) {
-        case "paid": return "bg-emerald-100 text-emerald-700";
-        case "pending": return "bg-yellow-100 text-yellow-700";
-        case "overdue": return "bg-red-100 text-red-700";
-        case "cancelled": return "bg-gray-100 text-gray-500";
-        default: return "bg-gray-100 text-gray-500";
+        case "paid": return "bg-success-bg text-success";
+        case "pending": return "bg-warning-bg text-warning";
+        case "overdue": return "bg-danger-bg text-danger";
+        case "cancelled": return "bg-muted text-muted-foreground";
+        default: return "bg-muted text-muted-foreground";
     }
 }
 function invoiceNumber(payment: Payment): string {
@@ -47,7 +47,7 @@ function InvoiceLayout({ payment }: { payment: Payment }) {
     const inv = invoiceNumber(payment);
 
     return (
-        <div id="invoice-content" className="bg-white text-gray-900 font-sans">
+        <div id="invoice-content" className="bg-white text-foreground font-sans">
             {/* Header */}
             <div className="flex items-start justify-between mb-8">
                 <div>
@@ -56,14 +56,14 @@ function InvoiceLayout({ payment }: { payment: Payment }) {
                             <span className="text-white font-bold text-lg">S</span>
                         </div>
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900 leading-none">Schooler</h1>
-                            <p className="text-xs text-gray-500">Education Management System</p>
+                            <h1 className="text-2xl font-bold text-foreground leading-none">Schooler</h1>
+                            <p className="text-xs text-muted-foreground">Education Management System</p>
                         </div>
                     </div>
                 </div>
                 <div className="text-right">
-                    <p className="text-3xl font-bold text-gray-900">INVOICE</p>
-                    <p className="text-sm font-semibold text-gray-600 mt-1">{inv}</p>
+                    <p className="text-3xl font-bold text-foreground">INVOICE</p>
+                    <p className="text-sm font-semibold text-muted-foreground mt-1">{inv}</p>
                     <span className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide ${statusColor(payment.paymentStatus)}`}>
                         {payment.paymentStatus}
                     </span>
@@ -71,48 +71,48 @@ function InvoiceLayout({ payment }: { payment: Payment }) {
             </div>
 
             {/* Divider */}
-            <div className="border-t border-gray-200 mb-6" />
+            <div className="border-t border-border mb-6" />
 
             {/* Bill To / Invoice Details */}
             <div className="grid grid-cols-2 gap-8 mb-8">
                 <div>
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2">Bill To</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">Bill To</p>
                     {student ? (
                         <>
-                            <p className="text-base font-bold text-gray-900">{student.firstName} {student.lastName}</p>
-                            {student.studentId && <p className="text-sm text-gray-500">ID: {student.studentId}</p>}
-                            <p className="text-sm text-gray-500">{student.email}</p>
-                            {student.phone && <p className="text-sm text-gray-500">{student.phone}</p>}
+                            <p className="text-base font-bold text-foreground">{student.firstName} {student.lastName}</p>
+                            {student.studentId && <p className="text-sm text-muted-foreground">ID: {student.studentId}</p>}
+                            <p className="text-sm text-muted-foreground">{student.email}</p>
+                            {student.phone && <p className="text-sm text-muted-foreground">{student.phone}</p>}
                         </>
                     ) : (
-                        <p className="text-sm text-gray-500">{String(payment.studentId)}</p>
+                        <p className="text-sm text-muted-foreground">{String(payment.studentId)}</p>
                     )}
                 </div>
                 <div className="text-right">
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2">Invoice Details</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">Invoice Details</p>
                     <table className="ml-auto text-sm">
                         <tbody>
                             <tr>
-                                <td className="text-gray-500 pr-4 py-0.5">Issue Date</td>
-                                <td className="font-medium text-gray-800">{formatDate(payment.createdAt)}</td>
+                                <td className="text-muted-foreground pr-4 py-0.5">Issue Date</td>
+                                <td className="font-medium text-foreground">{formatDate(payment.createdAt)}</td>
                             </tr>
                             <tr>
-                                <td className="text-gray-500 pr-4 py-0.5">Due Date</td>
-                                <td className="font-medium text-gray-800">{formatDate(payment.dueDate)}</td>
+                                <td className="text-muted-foreground pr-4 py-0.5">Due Date</td>
+                                <td className="font-medium text-foreground">{formatDate(payment.dueDate)}</td>
                             </tr>
                             {payment.paidDate && (
                                 <tr>
-                                    <td className="text-gray-500 pr-4 py-0.5">Paid Date</td>
-                                    <td className="font-medium text-emerald-600">{formatDate(payment.paidDate)}</td>
+                                    <td className="text-muted-foreground pr-4 py-0.5">Paid Date</td>
+                                    <td className="font-medium text-success">{formatDate(payment.paidDate)}</td>
                                 </tr>
                             )}
                             <tr>
-                                <td className="text-gray-500 pr-4 py-0.5">Academic Year</td>
-                                <td className="font-medium text-gray-800">{payment.academicYear}</td>
+                                <td className="text-muted-foreground pr-4 py-0.5">Academic Year</td>
+                                <td className="font-medium text-foreground">{payment.academicYear}</td>
                             </tr>
                             <tr>
-                                <td className="text-gray-500 pr-4 py-0.5">Semester</td>
-                                <td className="font-medium text-gray-800">{payment.semester}</td>
+                                <td className="text-muted-foreground pr-4 py-0.5">Semester</td>
+                                <td className="font-medium text-foreground">{payment.semester}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -134,24 +134,24 @@ function InvoiceLayout({ payment }: { payment: Payment }) {
                         </tr>
                     </thead>
                     <tbody>
-                        <tr className="border-b border-gray-100">
+                        <tr className="border-b border-border">
                             <td className="px-4 py-4">
                                 <p className="font-medium capitalize">{payment.paymentType} Fee</p>
-                                <p className="text-xs text-gray-400 mt-0.5">Payment for {payment.semester}</p>
+                                <p className="text-xs text-muted-foreground mt-0.5">Payment for {payment.semester}</p>
                             </td>
-                            <td className="px-4 py-4 text-gray-600">
+                            <td className="px-4 py-4 text-muted-foreground">
                                 {course ? (
                                     <>
                                         <p className="font-medium">{course.name}</p>
-                                        <p className="text-xs text-gray-400">{course.code}</p>
+                                        <p className="text-xs text-muted-foreground">{course.code}</p>
                                     </>
                                 ) : "—"}
                             </td>
-                            <td className="px-4 py-4 text-gray-600 capitalize">
+                            <td className="px-4 py-4 text-muted-foreground capitalize">
                                 {payment.paymentMethod ?? "—"}
                             </td>
                             {payment.transactionId && (
-                                <td className="px-4 py-4 text-gray-500 text-xs font-mono">
+                                <td className="px-4 py-4 text-muted-foreground text-xs font-mono">
                                     {payment.transactionId}
                                 </td>
                             )}
@@ -166,21 +166,21 @@ function InvoiceLayout({ payment }: { payment: Payment }) {
             {/* Total */}
             <div className="flex justify-end mb-8">
                 <div className="w-64">
-                    <div className="flex justify-between py-2 text-sm text-gray-500">
+                    <div className="flex justify-between py-2 text-sm text-muted-foreground">
                         <span>Subtotal</span>
                         <span>{formatCurrency(payment.amount)}</span>
                     </div>
-                    <div className="flex justify-between py-2 text-sm text-gray-500">
+                    <div className="flex justify-between py-2 text-sm text-muted-foreground">
                         <span>Tax / Discount</span>
                         <span>—</span>
                     </div>
-                    <div className="border-t border-gray-200 mt-2 pt-3 flex justify-between text-base font-bold text-gray-900">
+                    <div className="border-t border-border mt-2 pt-3 flex justify-between text-base font-bold text-foreground">
                         <span>Total</span>
                         <span>{formatCurrency(payment.amount)}</span>
                     </div>
                     {payment.paymentStatus === "paid" && (
-                        <div className="mt-3 text-center py-2 bg-emerald-50 rounded-lg">
-                            <span className="text-emerald-600 font-semibold text-sm">✓ Payment Received</span>
+                        <div className="mt-3 text-center py-2 bg-success-bg rounded-lg">
+                            <span className="text-success font-semibold text-sm">✓ Payment Received</span>
                         </div>
                     )}
                 </div>
@@ -188,16 +188,16 @@ function InvoiceLayout({ payment }: { payment: Payment }) {
 
             {/* Remarks */}
             {payment.remarks && (
-                <div className="mb-6 p-4 bg-gray-50 rounded-lg">
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Remarks</p>
-                    <p className="text-sm text-gray-600">{payment.remarks}</p>
+                <div className="mb-6 p-4 bg-muted rounded-lg">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-1">Remarks</p>
+                    <p className="text-sm text-muted-foreground">{payment.remarks}</p>
                 </div>
             )}
 
             {/* Footer */}
-            <div className="border-t border-gray-200 pt-6 flex items-center justify-between">
-                <p className="text-xs text-gray-400">Generated by Schooler · {new Date().toLocaleDateString()}</p>
-                <p className="text-xs text-gray-400">Invoice {inv}</p>
+            <div className="border-t border-border pt-6 flex items-center justify-between">
+                <p className="text-xs text-muted-foreground">Generated by Schooler · {new Date().toLocaleDateString()}</p>
+                <p className="text-xs text-muted-foreground">Invoice {inv}</p>
             </div>
         </div>
     );

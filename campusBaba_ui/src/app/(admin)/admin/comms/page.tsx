@@ -155,7 +155,7 @@ function Compose() {
             <div>
               Recipients: <strong>{preview.recipients}</strong> · credits needed: <strong>{preview.creditsNeeded}</strong> · balance: <strong>{preview.balance}</strong> · encoding: {preview.encoding}
             </div>
-            {preview.creditsNeeded > preview.balance && <div className="text-red-600">Not enough credits. Ask CampusBaba support to top up.</div>}
+            {preview.creditsNeeded > preview.balance && <div className="text-danger">Not enough credits. Ask CampusBaba support to top up.</div>}
             <div className="text-muted-foreground">Sample: “{preview.sample}”</div>
           </div>
         )}
@@ -190,7 +190,7 @@ function Credits() {
         {c.ledger.map((l: any) => (
           <div key={idOf(l)} className="flex justify-between px-3 py-1.5">
             <span>{l.reason}</span>
-            <span className={l.delta < 0 ? "text-red-600" : "text-emerald-600"}>
+            <span className={l.delta < 0 ? "text-danger" : "text-success"}>
               {l.delta > 0 ? "+" : ""}
               {l.delta} → {l.balanceAfter}
             </span>
@@ -205,7 +205,7 @@ export default function CommsPage() {
   return (
     <>
       <Header title="Communication" />
-      <main className="p-5">
+      <main className="mx-auto w-full max-w-[1600px] p-4 sm:p-6 animate-in-page">
         <ModuleTabs
           tabs={[
             { key: "compose", label: "Compose", content: <Compose /> },

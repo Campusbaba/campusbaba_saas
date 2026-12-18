@@ -50,7 +50,7 @@ export default function StudentPaymentsPage() {
     return (
         <>
             <Header title={t("studentPortal.payments.myPayments")} />
-            <main className="p-5 space-y-4">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
                 <FeeInvoicesCard studentId={referenceId || undefined} />
                 <h2 className="text-base font-semibold text-foreground">{t("studentPortal.payments.paymentHistory")}</h2>
                 {loading ? (

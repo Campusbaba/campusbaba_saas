@@ -1,3 +1,5 @@
+import { config } from "../config";
+import { demoTenants, resetDemoTenant } from "../seed/demoData";
 import { defineJob } from "./scheduler";
 import { RlsTenantStore } from "../infrastructure/persistence/postgres/rlsTransaction";
 import { generateInvoices, applyFines } from "../application/modules/fees";
@@ -107,4 +109,20 @@ export function defineTenantJobs(enabled: boolean) {
       }
     },
   });
+
+  // Demo workspaces: back to fresh demo data every DEMO_AUTO_RESET_HOURS hours (off when 0).
+  const resetHours = config.demo.autoResetHours;
+  if (resetHours > 0) {
+    defineJob({
+      name: "demo-reset",
+      everyMs: resetHours * 60 * 60_000,
+      run: async (c) => {
+        for (const slug of demoTenants()) {
+          if (!c.platformSaas.getTenant(slug)) continue;
+          const r = await resetDemoTenant(slug);
+          console.log(`🔄 Demo workspace '${slug}' reset (${r.students} students, ${r.invoices} invoices, ${r.durationMs} ms)`);
+        }
+      },
+    });
+  }
 }

@@ -3,6 +3,7 @@ import { TestSuite } from "./harness";
 import { runPersistenceTests } from "./persistence.pglite.test";
 import { runSecurityTests } from "./security.test";
 import { runModuleTests } from "./modules.test";
+import { runDemoTests } from "./demo.test";
 
 async function main() {
   const t = new TestSuite();
@@ -14,6 +15,7 @@ async function main() {
     ["persistence", runPersistenceTests],
     ["security", runSecurityTests],
     ["modules", runModuleTests],
+    ["demo", runDemoTests],
   ];
   for (const [name, fn] of suites) {
     if (only && only !== name) continue;

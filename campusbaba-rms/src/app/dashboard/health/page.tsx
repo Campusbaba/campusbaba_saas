@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getTenantHealth, getTenantOnboarding, adjustSmsCredits, getMe, type TenantHealth } from "@/lib/api";
+import { DemoWorkspacesCard } from "@/components/demo/DemoWorkspacesCard";
 
 const BAND: Record<TenantHealth["band"], { label: string; variant: "default" | "secondary" | "destructive" }> = {
   healthy: { label: "Healthy", variant: "default" },
@@ -66,6 +67,7 @@ export default function HealthPage() {
 
   return (
     <div className="space-y-4">
+      <DemoWorkspacesCard />
       <div className="grid grid-cols-3 gap-3">
         {([
           ["healthy", summary.healthy],

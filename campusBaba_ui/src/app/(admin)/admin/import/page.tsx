@@ -49,7 +49,7 @@ export default function ImportPage() {
   return (
     <>
       <Header title="Import students" />
-      <main className="p-5 space-y-4">
+      <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Upload a CSV (Excel → Save As → CSV UTF-8)</CardTitle>

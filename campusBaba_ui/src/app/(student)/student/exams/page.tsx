@@ -35,7 +35,7 @@ export default function StudentExamsPage() {
     return (
         <>
             <Header title={t("studentPortal.exams.examSchedule")} />
-            <main className="p-5 space-y-6">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
                 {loading ? (
                     <div className="card p-10 text-center text-muted-foreground text-sm">{t("studentPortal.exams.loading")}</div>
                 ) : (

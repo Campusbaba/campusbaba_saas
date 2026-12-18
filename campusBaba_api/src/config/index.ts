@@ -57,6 +57,11 @@ export interface AppConfig {
   readonly jobs: {
     readonly enabled: boolean;
   };
+  readonly demo: {
+    /** Tenant slugs that may be reset to demo data. Never includes a real customer unless configured. */
+    readonly tenants: string[];
+    readonly autoResetHours: number;
+  };
   readonly storage: {
     readonly driver: ParsedEnv["STORAGE_DRIVER"];
     readonly bucket: string;
@@ -171,6 +176,13 @@ export function buildConfig(parsed: ParsedEnv = env): AppConfig {
       emailFrom: `CampusBaba <no-reply@${parsed.APP_BASE_DOMAIN}>`,
     }),
     jobs: Object.freeze({ enabled: parsed.JOBS_ENABLED }),
+    demo: Object.freeze({
+      tenants: (parsed.DEMO_TENANTS ?? (parsed.NODE_ENV === "production" ? "" : "demo"))
+        .split(",")
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => /^[a-z0-9][a-z0-9-]{1,62}$/.test(s)),
+      autoResetHours: parsed.DEMO_AUTO_RESET_HOURS,
+    }),
     storage: Object.freeze({
       driver: parsed.STORAGE_DRIVER,
       bucket: parsed.R2_BUCKET || parsed.STORAGE_BUCKET,

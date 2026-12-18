@@ -177,7 +177,7 @@ export default function TeacherExamMarksPage() {
         {
             id: "studentId", accessorKey: "studentId", header: t("teacherPortal.examMarks.studentIdHeader"),
             cell: ({ getValue }) => (
-                <span className="font-mono text-xs bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded">
+                <span className="font-mono text-xs bg-primary-soft text-primary px-1.5 py-0.5 rounded">
                     {String(getValue() ?? "—")}
                 </span>
             ),
@@ -216,10 +216,10 @@ export default function TeacherExamMarksPage() {
                 return (
                     <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded ${
                         gp >= 5.0
-                            ? "bg-emerald-100 text-emerald-800"
+                            ? "bg-success-bg text-success"
                             : gp > 0
-                            ? "bg-blue-50 text-blue-700"
-                            : "bg-rose-50 text-rose-700"
+                            ? "bg-primary-soft text-primary"
+                            : "bg-danger-bg text-danger"
                     }`}>
                         {grade} ({gp.toFixed(2)} / 5.00)
                     </span>
@@ -256,18 +256,18 @@ export default function TeacherExamMarksPage() {
             cell: ({ row: { original: r } }) => (
                 <div className="flex items-center gap-1.5">
                     {r.result === "Pass" && (
-                        <span className="flex items-center gap-1 text-emerald-600 text-xs font-medium">
+                        <span className="flex items-center gap-1 text-success text-xs font-medium">
                             <CheckCircle2 size={13} />{t("teacherPortal.examMarks.passResult")}
                         </span>
                     )}
                     {r.result === "Fail" && (
-                        <span className="flex items-center gap-1 text-rose-600 text-xs font-medium">
+                        <span className="flex items-center gap-1 text-danger text-xs font-medium">
                             <XCircle size={13} />{t("teacherPortal.examMarks.failResult")}
                         </span>
                     )}
                     {r.result === "" && <span className="text-muted-foreground text-xs">—</span>}
                     {r.result === "Invalid" && (
-                        <span className="flex items-center gap-1 text-amber-600 text-xs font-medium">
+                        <span className="flex items-center gap-1 text-warning text-xs font-medium">
                             <XCircle size={13} />{t("teacherPortal.examMarks.invalidResult")}
                         </span>
                     )}
@@ -330,7 +330,7 @@ export default function TeacherExamMarksPage() {
     return (
         <>
             <Header title={t("teacherPortal.examMarks.title")} />
-            <main className="p-5 space-y-5">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
                 {/* Selectors */}
                 <div className="card p-5 space-y-4">
                     <h2 className="text-sm font-semibold text-foreground">{t("teacherPortal.examMarks.selectClassExam")}</h2>
@@ -369,19 +369,19 @@ export default function TeacherExamMarksPage() {
                     {/* Exam summary */}
                     {selectedExam && (
                         <div className="flex flex-wrap gap-3 pt-1">
-                            <span className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded">
+                            <span className="text-xs bg-primary-soft text-primary px-2 py-1 rounded">
                                 {t("teacherPortal.examMarks.totalMarks")} <strong>{selectedExam.totalMarks}</strong>
                             </span>
-                            <span className="text-xs bg-rose-50 text-rose-700 px-2 py-1 rounded">
+                            <span className="text-xs bg-danger-bg text-danger px-2 py-1 rounded">
                                 {t("teacherPortal.examMarks.passingMarks")} <strong>{selectedExam.passingMarks}</strong>
                             </span>
-                            <span className="text-xs bg-emerald-50 text-emerald-700 px-2 py-1 rounded">
+                            <span className="text-xs bg-success-bg text-success px-2 py-1 rounded">
                                 {t("teacherPortal.examMarks.passCount")} <strong>{passCount}</strong>
                             </span>
-                            <span className="text-xs bg-red-50 text-red-700 px-2 py-1 rounded">
+                            <span className="text-xs bg-danger-bg text-danger px-2 py-1 rounded">
                                 {t("teacherPortal.examMarks.failCount")} <strong>{failCount}</strong>
                             </span>
-                            <span className="text-xs bg-amber-50 text-amber-700 px-2 py-1 rounded">
+                            <span className="text-xs bg-warning-bg text-warning px-2 py-1 rounded">
                                 {t("teacherPortal.examMarks.pendingCount")} <strong>{pendingCount}</strong>
                             </span>
                         </div>

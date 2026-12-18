@@ -41,15 +41,15 @@ const WALLET_COLORS: Record<string, { badge: string; border: string; bg: string;
     label: "bKash",
   },
   nagad: {
-    badge: "bg-orange-600 text-white",
-    border: "border-orange-300 dark:border-orange-800",
-    bg: "bg-orange-50/70 dark:bg-orange-950/25",
+    badge: "bg-warning text-white",
+    border: "border-warning/30 dark:border-warning",
+    bg: "bg-warning/70 dark:bg-warning-bg",
     label: "Nagad",
   },
   rocket: {
-    badge: "bg-purple-600 text-white",
-    border: "border-purple-300 dark:border-purple-800",
-    bg: "bg-purple-50/70 dark:bg-purple-950/25",
+    badge: "bg-primary text-white",
+    border: "border-primary/30 dark:border-primary",
+    bg: "bg-primary/70 dark:bg-primary-soft",
     label: "Rocket",
   },
 };
@@ -169,27 +169,27 @@ export default function OrganizationBillingPage() {
         <div
           className={`rounded-2xl border p-5 sm:p-6 shadow-sm ${
             isExpired
-              ? "border-rose-300 bg-rose-50/90 dark:border-rose-800 dark:bg-rose-950/30"
+              ? "border-danger/30 bg-danger/90 dark:border-danger dark:bg-danger-bg"
               : isTrialing
-              ? "border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/25"
-              : "border-emerald-300 bg-emerald-50/80 dark:border-emerald-800 dark:bg-emerald-950/25"
+              ? "border-warning/30 bg-warning/80 dark:border-warning dark:bg-warning-bg"
+              : "border-success/30 bg-success/80 dark:border-success dark:bg-success-bg"
           }`}
         >
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 {isExpired ? (
-                  <Badge className="bg-rose-600 text-white gap-1">
+                  <Badge className="bg-danger text-white gap-1">
                     <ShieldAlert className="h-3.5 w-3.5" />
                     Trial / Subscription Expired — Payment Required
                   </Badge>
                 ) : isTrialing ? (
-                  <Badge className="bg-amber-600 text-white gap-1">
+                  <Badge className="bg-warning text-white gap-1">
                     <Clock className="h-3.5 w-3.5" />
                     7-Day Free Trial Active
                   </Badge>
                 ) : (
-                  <Badge className="bg-emerald-600 text-white gap-1">
+                  <Badge className="bg-success text-white gap-1">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     Subscription Active
                   </Badge>
@@ -312,7 +312,7 @@ export default function OrganizationBillingPage() {
                                   {w.accountType} Account
                                 </Badge>
                                 {isSelected && (
-                                  <Badge className="bg-emerald-600 text-white">
+                                  <Badge className="bg-success text-white">
                                     Selected Method
                                   </Badge>
                                 )}
@@ -340,7 +340,7 @@ export default function OrganizationBillingPage() {
                                 >
                                   {copiedId === w.id ? (
                                     <>
-                                      <Check className="mr-1 h-3.5 w-3.5 text-emerald-600" />
+                                      <Check className="mr-1 h-3.5 w-3.5 text-success" />
                                       Copied
                                     </>
                                   ) : (
@@ -396,7 +396,7 @@ export default function OrganizationBillingPage() {
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <Landmark className="h-5 w-5 text-blue-600" />
+                  <Landmark className="h-5 w-5 text-primary" />
                   Official Bank Transfer Accounts (BEFTN / NPSB / RTGS)
                 </CardTitle>
                 <CardDescription>
@@ -417,7 +417,7 @@ export default function OrganizationBillingPage() {
                         onClick={() => setSelectedMethodId(b.id)}
                         className={`cursor-pointer rounded-xl border p-4 transition ${
                           isSelected
-                            ? "border-blue-600 bg-blue-50/40 ring-2 ring-blue-600/20 dark:bg-blue-950/25"
+                            ? "border-primary bg-primary/40 ring-2 ring-primary/20 dark:bg-primary-soft"
                             : "border-border hover:bg-muted/40"
                         }`}
                       >
@@ -431,7 +431,7 @@ export default function OrganizationBillingPage() {
                             )}
                           </div>
                           {isSelected && (
-                            <Badge className="bg-blue-700 text-white">Selected</Badge>
+                            <Badge className="bg-primary text-white">Selected</Badge>
                           )}
                         </div>
                         <div className="mt-2 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
@@ -451,10 +451,10 @@ export default function OrganizationBillingPage() {
                                   e.stopPropagation();
                                   copyText(b.id, b.accountNumber, "Account number");
                                 }}
-                                className="text-blue-600 hover:underline"
+                                className="text-primary hover:underline"
                               >
                                 {copiedId === b.id ? (
-                                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                  <Check className="h-3.5 w-3.5 text-success" />
                                 ) : (
                                   <Copy className="h-3.5 w-3.5" />
                                 )}
@@ -503,10 +503,10 @@ export default function OrganizationBillingPage() {
 
           {/* RIGHT 5 COLS: Submit TrxID & Activate Subscription Form */}
           <div className="lg:col-span-5">
-            <Card className="border-blue-200 dark:border-blue-900 shadow-sm">
+            <Card className="border-primary/30 dark:border-primary shadow-sm">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <CreditCard className="h-5 w-5 text-blue-600" />
+                  <CreditCard className="h-5 w-5 text-primary" />
                   Submit Payment &amp; Activate Subscription
                 </CardTitle>
                 <CardDescription>
@@ -548,7 +548,7 @@ export default function OrganizationBillingPage() {
                             onClick={() => setSelectedMonths(d.months)}
                             className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                               active
-                                ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
+                                ? "border-primary bg-primary-soft text-primary dark:bg-primary-soft dark:text-primary"
                                 : "border-border hover:bg-muted"
                             }`}
                           >
@@ -713,15 +713,15 @@ export default function OrganizationBillingPage() {
                         </td>
                         <td className="py-3 pr-4">
                           {sub.status === "approved" ? (
-                            <Badge className="bg-emerald-600 text-white">
+                            <Badge className="bg-success text-white">
                               Approved
                             </Badge>
                           ) : sub.status === "rejected" ? (
-                            <Badge className="bg-rose-600 text-white">
+                            <Badge className="bg-danger text-white">
                               Rejected
                             </Badge>
                           ) : (
-                            <Badge className="bg-amber-600 text-white">
+                            <Badge className="bg-warning text-white">
                               Pending Verification
                             </Badge>
                           )}

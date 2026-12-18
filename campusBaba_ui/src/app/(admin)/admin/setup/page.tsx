@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ModuleTabs, ResourceManager } from "@/components/modules/ResourceManager";
 import { OPTIONS, errMsg, idOf, mApi } from "@/lib/moduleApi";
 import { toast } from "@/lib/toast";
+import { DemoWorkspaceBanner } from "@/components/demo/DemoWorkspaceBanner";
 
 const STEP_LINKS: Record<string, string> = {
   profile: "/admin/settings",
@@ -159,7 +160,8 @@ export default function SetupPage() {
   return (
     <>
       <Header title="Setup & support" />
-      <main className="p-5">
+      <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
+        <DemoWorkspaceBanner />
         <ModuleTabs
           tabs={[
             { key: "checklist", label: "Setup checklist", content: <Checklist /> },

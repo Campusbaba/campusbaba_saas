@@ -57,14 +57,14 @@ function AdmissionForm() {
     }
   };
 
-  if (!slug) return <p className="text-sm text-slate-600">Open this page from your institution&apos;s address (or add ?school=your-institution).</p>;
-  if (error && !info) return <p className="text-sm text-red-600">{error}</p>;
-  if (!info) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (!slug) return <p className="text-sm text-muted-foreground">Open this page from your institution&apos;s address (or add ?school=your-institution).</p>;
+  if (error && !info) return <p className="text-sm text-danger">{error}</p>;
+  if (!info) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (done)
     return (
       <div className="space-y-2 text-center">
         <h2 className="text-lg font-semibold">Thank you!</h2>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           {info.institution.name} has received your enquiry. Reference: <strong>{done}</strong>. The admission office will call you soon.
         </p>
       </div>
@@ -73,7 +73,7 @@ function AdmissionForm() {
   return (
     <form onSubmit={submit} className="space-y-3">
       <h1 className="text-xl font-bold">{info.institution.name}</h1>
-      <p className="text-sm text-slate-500">Admission enquiry</p>
+      <p className="text-sm text-muted-foreground">Admission enquiry</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1">
           <Label>Student&apos;s name *</Label>
@@ -127,7 +127,7 @@ function AdmissionForm() {
         <Textarea value={form.message} onChange={(e) => set("message", e.target.value)} rows={3} />
       </div>
       <Turnstile onToken={setToken} />
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
       <Button type="submit" disabled={busy} className="w-full">
         Submit enquiry
       </Button>
@@ -137,7 +137,7 @@ function AdmissionForm() {
 
 export default function AdmissionPage() {
   return (
-    <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <main className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-xl rounded-xl border bg-white p-6 shadow-sm">
         <Suspense fallback={<p className="text-sm">Loading…</p>}>
           <AdmissionForm />

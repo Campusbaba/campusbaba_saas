@@ -38,7 +38,7 @@ export default function MyHrPage() {
   return (
     <>
       <Header title="My leave & payslips" />
-      <main className="p-5 grid lg:grid-cols-2 gap-4">
+      <main className="mx-auto grid w-full max-w-[1600px] gap-4 p-4 sm:p-6 lg:grid-cols-2 animate-in-page">
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Leave balance ({new Date().getFullYear()})</CardTitle>

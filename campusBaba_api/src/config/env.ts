@@ -79,6 +79,9 @@ export const ENV_KEYS = [
   "GOTENBERG_URL",
   // --- Background jobs ---
   "JOBS_ENABLED",
+  // --- Demo workspaces ---
+  "DEMO_TENANTS",
+  "DEMO_AUTO_RESET_HOURS",
   // --- Feature Flags ---
   "FEATURE_LIBRARY",
   "FEATURE_TRANSPORT",
@@ -196,6 +199,13 @@ export const baseEnvSchema = z.object({
   GOTENBERG_URL: z.string().default("http://localhost:3005"),
   // Run the in-process scheduler (invoices, fines, absence SMS, scheduled SMS, dunning). Enable on ONE instance only.
   JOBS_ENABLED: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
+
+  // --- Demo workspaces ---
+  // Comma-separated tenant slugs whose data may be wiped and re-seeded with demo content.
+  // Unset: "demo" outside production, none in production. Set to "" to disable everywhere.
+  DEMO_TENANTS: z.string().optional(),
+  // Reset the demo workspaces automatically every N hours (0 = only on demand).
+  DEMO_AUTO_RESET_HOURS: z.coerce.number().int().min(0).max(720).default(0),
 
   // --- Feature Flags ---
   FEATURE_LIBRARY: z.enum(["true", "false"]).default("true"),

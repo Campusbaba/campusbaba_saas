@@ -30,7 +30,7 @@ export default function StudentAttendancePage() {
     return (
         <>
             <Header title={t("studentPortal.attendance.myAttendance")} />
-            <main className="p-5 space-y-4">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
                 <h2 className="text-base font-semibold text-foreground">
                     {t("studentPortal.attendance.attendanceRecords")}
                 </h2>

@@ -53,7 +53,7 @@ export default function StudentMcqPage() {
   return (
     <div className="flex flex-col min-h-screen">
       <Header title="MCQ Practice & Model Tests" />
-      <main className="p-5 space-y-6 flex-1">
+      <main className="mx-auto w-full max-w-[1600px] flex-1 space-y-5 p-4 sm:p-6 animate-in-page">
         <div>
           <h2 className="text-xl font-semibold tracking-tight flex items-center gap-2">
             <CheckSquare className="h-5 w-5 text-primary" />
@@ -145,7 +145,7 @@ export default function StudentMcqPage() {
                 <div className="grid grid-cols-3 gap-3 text-sm">
                   <div className="border rounded p-2">
                     <div className="text-muted-foreground">Correct</div>
-                    <div className="font-semibold text-emerald-600">{lastResult.correct}</div>
+                    <div className="font-semibold text-success">{lastResult.correct}</div>
                   </div>
                   <div className="border rounded p-2">
                     <div className="text-muted-foreground">Wrong</div>

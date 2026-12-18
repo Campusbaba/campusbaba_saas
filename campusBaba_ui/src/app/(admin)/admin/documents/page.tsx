@@ -77,7 +77,7 @@ export default function DocumentsPage() {
   return (
     <>
       <Header title="Certificates & documents" />
-      <main className="p-5">
+      <main className="mx-auto w-full max-w-[1600px] p-4 sm:p-6 animate-in-page">
         <ModuleTabs
           tabs={[
             { key: "issue", label: "Issue", content: <Issue /> },

@@ -202,7 +202,7 @@ export default function HrPage() {
   return (
     <>
       <Header title="HR & Payroll" />
-      <main className="p-5">
+      <main className="mx-auto w-full max-w-[1600px] p-4 sm:p-6 animate-in-page">
         <ModuleTabs
           tabs={[
             {

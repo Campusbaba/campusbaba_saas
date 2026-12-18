@@ -29,11 +29,11 @@ export default function SupportSessionPage() {
   return (
     <main className="min-h-screen flex items-center justify-center p-6 text-sm">
       {error ? (
-        <div role="alert" className="max-w-md rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
+        <div role="alert" className="max-w-md rounded-lg border border-danger/30 bg-danger-bg p-4 text-danger">
           {error}
         </div>
       ) : (
-        <p className="text-slate-600">Starting support session…</p>
+        <p className="text-muted-foreground">Starting support session…</p>
       )}
     </main>
   );

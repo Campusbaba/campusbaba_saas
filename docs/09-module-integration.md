@@ -240,12 +240,12 @@ stateDiagram-v2
 | Method | Path | Permission | Purpose |
 |---|---|---|---|
 | CRUD | `/admissions/leads` | `ADMISSIONS_READ` / `ADMISSIONS_MANAGE` | A second open lead for the same mobile number is refused (409). New leads always start at `new` |
-| POST/GET | `/admissions/leads/:id/activities` | manage / read | call, sms, visit, note, follow-up. Call or SMS moves the lead to `contacted`; a visit moves it to `visited` |
+| POST/GET | `/admissions/leads/:id/activities` | manage / read | `call`, `sms`, `visit`, `test`, `note` (optional `followUpAt`). Call or SMS moves the lead to `contacted`; a visit moves it to `visited` |
 | POST | `/admissions/leads/:id/stage` | `ADMISSIONS_MANAGE` | `admitted` only through convert; `lost` needs a reason |
 | POST | `/admissions/leads/:id/convert` | `ADMISSIONS_MANAGE` | Runs `admitStudent()` and can also create an admission-fee invoice |
 | GET | `/admissions/funnel` | `ADMISSIONS_READ` | Counts per stage and source, conversion rate |
 | GET | `/admissions/applications[/:id]` | `ADMISSIONS_READ` | Online applications |
-| POST | `/admissions/applications/:id/decision` | `ADMISSIONS_MANAGE` | accept, reject or waitlist |
+| POST | `/admissions/applications/:id/decision` | `ADMISSIONS_MANAGE` | `shortlisted`, `waitlisted` or `rejected` |
 
 `admitStudent(tenant, input)` in `application/modules/students.ts` is the single admission path, used by lead convert and by import commit. It does the following:
 
@@ -276,7 +276,7 @@ The whole router is behind the feature flag `coachingBatches`.
 | CRUD | `/coaching/schedules` | `BATCHES_*` | Weekly slots. A **teacher or room clash** is refused with 409. The teacher defaults to the batch teacher |
 | GET | `/coaching/timetable` | `BATCHES_READ` | Week grid |
 | CRUD | `/coaching/packages` | `BATCHES_*` | Course packages (bundles of batches) |
-| CRUD | `/coaching/remuneration-rules` | `PAYROLL_READ` / `PAYROLL_RUN` | `fixed_monthly`, `per_class`, `per_student`, `revenue_share` |
+| CRUD | `/coaching/remuneration-rules` | `PAYROLL_READ` / `PAYROLL_RUN` | `fixed_monthly`, `per_class`, `per_student`, `percent_of_collection` |
 | POST | `/coaching/payables/generate` | `PAYROLL_RUN` | `{ period }`. Idempotent per rule and period |
 | GET | `/coaching/payables` | `PAYROLL_READ` | |
 | POST | `/coaching/payables/:id/(approve\|pay\|cancel)` | `PAYROLL_RUN` | Maker-checker: the person who generated it can't approve it, unless they are an admin |
@@ -326,7 +326,7 @@ The whole router is behind the feature flag `coachingBatches`.
 
 - **Audiences:** `all_guardians`, `class`, `batch`, `staff`, `teachers`, `students_with_dues`, `custom`. Phone numbers are normalised to 8801XXXXXXXXX and de-duplicated.
 - **BTRC policy:** promotional messages outside the allowed window are refused with 409. A send that would exceed the SMS credit balance is refused with 409; there is no partial send.
-- **Placeholders:** `{student_name}`, `{guardian_name}`, `{class}`, `{due_amount}`, `{institution}`, `{date}` and others (see `/comms/placeholders`).
+- **Placeholders:** `{student}`, `{guardian}`, `{class}`, `{amount}`, `{institution}`, `{date}`, `{name}` (see `/comms/placeholders`).
 
 **UI:** `/admin/comms` has tabs for Compose (audience builder plus a cost preview), Templates, Scheduled, Credits and Logs.
 
@@ -334,8 +334,8 @@ The whole router is behind the feature flag `coachingBatches`.
 
 | Method | Path | Permission | Purpose |
 |---|---|---|---|
-| CRUD | `/documents/templates` | `DOCUMENTS_ISSUE` | Kinds: testimonial, TC, character certificate, ID card, admit card, other. `bodyHtml` is **sanitised** |
-| GET | `/documents/placeholders` | same | `{{student_name}}`, `{{class}}`, `{{roll}}`, `{{guardian_name}}`, `{{issue_date}}`, `{{serial_no}}`, `{{verify_url}}` and others |
+| CRUD | `/documents/templates` | `DOCUMENTS_ISSUE` | Kinds: `testimonial`, `transfer_certificate`, `character_certificate`, `id_card`, `admit_card`, `custom`. `bodyHtml` is **sanitised** |
+| GET | `/documents/placeholders` | same | `{{institution}}`, `{{student.name}}`, `{{student.id}}`, `{{student.roll}}`, `{{student.class}}`, `{{student.dob}}`, `{{father}}`, `{{mother}}`, `{{guardian}}`, `{{serial}}`, `{{date}}`, `{{verifyUrl}}`, `{{custom.1}}`–`{{custom.3}}` |
 | POST | `/documents/issue` | same | `{ templateId, studentIds[], custom? }` gives serials `TST-`, `TC-`, `CC-`, `IDC-`, `ADM-` or `DOC-YYYY-NNNN` |
 | GET | `/documents/issued`, `/documents/issued/:id/pdf` | same | A4 or ID-card PDF |
 | POST | `/documents/issued/:id/revoke` | same | Verification then shows "revoked" |
@@ -344,7 +344,7 @@ The whole router is behind the feature flag `coachingBatches`.
 
 - Each document gets a token of the form `<tenant>.<random>`; only the **SHA-256** of the random part is stored.
 - `GET /public/verify/:token` compares the hash in constant time and returns only the institution, kind, serial, student name, issue date and status.
-- The QR code and `{{verify_url}}` point to `/verify?code=<token>`.
+- The QR code and `{{verifyUrl}}` point to `/verify?code=<token>`.
 
 **Template sanitising:** `sanitizeTemplateHtml` removes scripts, iframes, objects, `on*` handlers and `javascript:` links. It also removes remote `src`/`href`, `url()` and `@import`; only `data:image/*` embeds are allowed. This means a template can't be used to make the PDF renderer fetch a URL (SSRF).
 
@@ -501,7 +501,7 @@ New tenant permissions are in `src/domain/rbac/Permissions.ts`. `superadmin` and
 | `FEES_COLLECT` | accountant, employee, counsellor |
 | `FEES_WAIVE`, `FEES_STRUCTURE_MANAGE` | accountant |
 | `FEES_VOID` | admin only |
-| `PAYMENTS_READ` | accountant, employee, student and parent (**scoped**) |
+| `PAYMENTS_READ` | accountant, employee, counsellor; student and parent (**scoped**) |
 | `ADMISSIONS_READ` / `ADMISSIONS_MANAGE` | counsellor, employee |
 | `PAYROLL_READ` / `PAYROLL_RUN`, `LEAVE_APPROVE`, `STAFF_ATTENDANCE_MANAGE` | hr_manager |
 | `LEAVE_REQUEST` | all staff roles |

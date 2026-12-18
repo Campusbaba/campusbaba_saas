@@ -7,14 +7,15 @@ import {
     TriangleAlertIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { isDarkTheme } from "@/lib/themes";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 export function CustomToast(props: ToasterProps) {
-    const { theme = "system" } = useTheme();
+    const { theme } = useTheme();
 
     return (
         <Sonner
-            theme={theme as ToasterProps["theme"]}
+            theme={isDarkTheme(theme) ? "dark" : "light"}
             className="toaster group"
             icons={{
                 success: <CircleCheckIcon className="size-4" />,
@@ -26,11 +27,11 @@ export function CustomToast(props: ToasterProps) {
             toastOptions={{
                 classNames: {
                     toast: "rounded-lg border shadow-md text-sm font-medium px-4 py-3 flex items-center gap-3",
-                    success: "bg-white text-gray-800 border-gray-200",
-                    info: "bg-white text-gray-800 border-gray-200",
-                    warning: "bg-white text-amber-700 border-amber-200",
-                    error: "!bg-red-600 !text-white !border-red-700",
-                    loading: "bg-white text-gray-800 border-gray-200",
+                    success: "bg-white text-foreground border-border",
+                    info: "bg-white text-foreground border-border",
+                    warning: "bg-white text-warning border-warning/30",
+                    error: "!bg-danger !text-white !border-danger",
+                    loading: "bg-white text-foreground border-border",
                     icon: "shrink-0",
                 },
             }}

@@ -7,7 +7,7 @@ export default function AdminLibraryPage() {
   return (
     <div className="flex flex-col min-h-screen">
       <Header title="Digital Library & Lecture Sheets" />
-      <main className="p-5 flex-1">
+      <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-6 animate-in-page">
         <StudyLibraryView canUpload={true} showPhysicalCatalog={true} />
       </main>
     </div>

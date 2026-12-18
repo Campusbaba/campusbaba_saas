@@ -13,6 +13,8 @@ import examRoutes from "./examRoutes";
 import paymentRoutes from "./paymentRoutes";
 import expenseRoutes from "./expenseRoutes";
 import noticeRoutes from "./noticeRoutes";
+import analyticsRoutes from "./analyticsRoutes";
+import demoRoutes from "./demoRoutes";
 import dashboardRoutes from "./dashboardRoutes";
 import reportRoutes from "./reportRoutes";
 import bdModulesRoutes from "./bdModulesRoutes";
@@ -90,6 +92,8 @@ router.use("/imports", authenticate, importsRoutes);
 router.use("/operations", authenticate, operationsRoutes);
 router.use("/org", authenticate, organizationRoutes);
 router.use("/dashboard", authenticate, dashboardRoutes);
+router.use("/analytics", authenticate, analyticsRoutes);
+router.use("/demo", authenticate, demoRoutes);
 router.use(
   "/reports",
   authenticate,

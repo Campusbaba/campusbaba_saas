@@ -259,6 +259,27 @@ export async function runModuleTests(t: TestSuite) {
       }
     });
 
+    await t.run("Analytics", "Finance and overview analytics: consistent KPIs, aging, forecast; staff only", async () => {
+      const fin = await call("GET", "/api/v1/analytics/finance?months=6", admin);
+      assert.strictEqual(fin.status, 200, JSON.stringify(fin.body));
+      const d = fin.body.data;
+      assert.strictEqual(d.series.length, 6);
+      const agingTotal = d.aging.reduce((s: number, a: any) => s + a.amount, 0);
+      assert.ok(Math.abs(agingTotal - d.kpis.outstanding) < 0.01, "aging buckets add up to outstanding");
+      assert.ok(d.kpis.outstanding >= 0 && d.kpis.collectionRate12m >= 0 && d.kpis.collectionRate12m <= 100);
+      assert.ok(d.kpis.collected12m > 0, "receipts from the fee tests are counted");
+      assert.ok(d.methodMix.some((m: any) => m.method === "bkash"));
+      assert.ok(typeof d.forecast.expectedCollection === "number");
+      assert.ok(Array.isArray(d.topDefaulters) && d.dailyCollections.length === 30);
+      const ov = await call("GET", "/api/v1/analytics/overview", admin);
+      assert.strictEqual(ov.status, 200, JSON.stringify(ov.body));
+      assert.ok(ov.body.data.people.activeStudents >= 1);
+      assert.ok(Array.isArray(ov.body.data.admissions.funnel));
+      assert.ok(Array.isArray(ov.body.data.alerts));
+      assert.strictEqual((await call("GET", "/api/v1/analytics/finance", parentTok)).status, 403);
+      assert.strictEqual((await call("GET", "/api/v1/analytics/overview", teacherTok)).status, 403);
+    });
+
     await t.run("Fees", "Late fines apply once (idempotent) and reminders support dry-run", async () => {
       assert.strictEqual((await call("POST", "/api/v1/fees/fine-rules", admin, { name: "Late", kind: "flat", amount: 100, graceDays: 0 })).status, 201);
       const a1 = await call("POST", "/api/v1/fees/fines/apply", admin, { asOf: "2027-01-31" });

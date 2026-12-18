@@ -431,9 +431,9 @@ export default function OnboardingStepperPage() {
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-sky-50/40 to-blue-50 text-slate-900">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-sky-50/40 to-blue-50 text-foreground">
       {/* Top Bar */}
-      <header className="border-b border-slate-200 bg-white/90 backdrop-blur-md sticky top-0 z-20">
+      <header className="border-b border-border bg-white/90 backdrop-blur-md sticky top-0 z-20">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-700 to-sky-500 font-bold text-white shadow-sm">
@@ -441,19 +441,19 @@ export default function OnboardingStepperPage() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-900">CampusBaba SaaS</span>
-                <Badge className="bg-emerald-600 text-white hover:bg-emerald-600 text-[10px]">
+                <span className="font-bold text-foreground">CampusBaba SaaS</span>
+                <Badge className="bg-success text-white hover:bg-success text-[10px]">
                   {trialDays}-Day Free Trial
                 </Badge>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Self-Service Organization Onboarding Wizard
               </p>
             </div>
           </div>
           <Link
             href="/login"
-            className="text-xs font-semibold text-blue-700 hover:underline"
+            className="text-xs font-semibold text-primary hover:underline"
           >
             Already have an organization? Sign In &rarr;
           </Link>
@@ -462,7 +462,7 @@ export default function OnboardingStepperPage() {
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         {/* Stepper Header */}
-        <div className="mb-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <div className="mb-8 rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-6">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
             {STEPS.map((s) => {
               const Icon = s.icon;
@@ -476,31 +476,31 @@ export default function OnboardingStepperPage() {
                   onClick={() => s.id < step && setStep(s.id)}
                   className={`flex items-center gap-3 rounded-xl border p-3 text-left transition ${
                     isActive
-                      ? "border-blue-600 bg-blue-50/80 ring-2 ring-blue-600/20"
+                      ? "border-primary bg-primary/80 ring-2 ring-primary/20"
                       : isCompleted
-                      ? "border-emerald-200 bg-emerald-50/50 text-emerald-950"
-                      : "border-slate-200 bg-slate-50/60 text-slate-400"
+                      ? "border-success/30 bg-success/50 text-success"
+                      : "border-border bg-muted/60 text-muted-foreground"
                   }`}
                 >
                   <div
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
                       isCompleted
-                        ? "bg-emerald-600 text-white"
+                        ? "bg-success text-white"
                         : isActive
-                        ? "bg-blue-700 text-white"
-                        : "bg-slate-200 text-slate-600"
+                        ? "bg-primary text-white"
+                        : "bg-muted text-muted-foreground"
                     }`}
                   >
                     {isCompleted ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Step {s.id}
                     </p>
-                    <p className="truncate text-xs font-bold text-slate-900">
+                    <p className="truncate text-xs font-bold text-foreground">
                       {s.title}
                     </p>
-                    <p className="truncate text-[11px] text-slate-500">
+                    <p className="truncate text-[11px] text-muted-foreground">
                       {s.subtitle}
                     </p>
                   </div>
@@ -512,20 +512,20 @@ export default function OnboardingStepperPage() {
 
         {/* Success Launch Screen */}
         {launchedOrg ? (
-          <div className="rounded-2xl border border-emerald-300 bg-white p-8 shadow-lg">
+          <div className="rounded-2xl border border-success/30 bg-white p-8 shadow-lg">
             <div className="mx-auto max-w-2xl text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-success-bg text-success">
                 <CheckCircle2 className="h-10 w-10" />
               </div>
-              <Badge className="mb-2 bg-emerald-600 text-white">
+              <Badge className="mb-2 bg-success text-white">
                 {launchedOrg.trialDays}-Day Free Trial Activated
               </Badge>
-              <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+              <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
                 {orgForm.name} is Live!
               </h1>
-              <p className="mt-2 text-sm text-slate-600">
+              <p className="mt-2 text-sm text-muted-foreground">
                 Your isolated organization workspace, Master SuperAdmin account, and selected modules are ready. You have full access for{" "}
-                <span className="font-semibold text-slate-900">
+                <span className="font-semibold text-foreground">
                   {launchedOrg.trialDays} days (until{" "}
                   {new Date(launchedOrg.trialEndsAt).toLocaleDateString("en-GB", {
                     day: "numeric",
@@ -535,35 +535,35 @@ export default function OnboardingStepperPage() {
                   )
                 </span>
                 . After the trial expires, you can renew directly from your{" "}
-                <span className="font-semibold text-blue-700">
+                <span className="font-semibold text-primary">
                   Billing &amp; Subscription
                 </span>{" "}
                 panel using bKash number, QR code, or Bank transfer.
               </p>
 
-              <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5 text-left text-sm">
+              <div className="mt-6 rounded-xl border border-border bg-muted p-5 text-left text-sm">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <span className="text-xs text-slate-500">Workspace Subdomain</span>
-                    <p className="font-mono font-bold text-blue-700">
+                    <span className="text-xs text-muted-foreground">Workspace Subdomain</span>
+                    <p className="font-mono font-bold text-primary">
                       {launchedOrg.subdomain}.{baseDomain}
                     </p>
                   </div>
                   <div>
-                    <span className="text-xs text-slate-500">SuperAdmin Login ID</span>
-                    <p className="font-mono font-semibold text-slate-900">
+                    <span className="text-xs text-muted-foreground">SuperAdmin Login ID</span>
+                    <p className="font-mono font-semibold text-foreground">
                       {accountForm.email}
                     </p>
                   </div>
                   <div>
-                    <span className="text-xs text-slate-500">Role</span>
-                    <p className="font-semibold text-amber-700">
+                    <span className="text-xs text-muted-foreground">Role</span>
+                    <p className="font-semibold text-warning">
                       Organization SuperAdmin (Master)
                     </p>
                   </div>
                   <div>
-                    <span className="text-xs text-slate-500">Trial Valid Until</span>
-                    <p className="font-semibold text-emerald-700">
+                    <span className="text-xs text-muted-foreground">Trial Valid Until</span>
+                    <p className="font-semibold text-success">
                       {new Date(launchedOrg.trialEndsAt).toLocaleString()}
                     </p>
                   </div>
@@ -606,18 +606,18 @@ export default function OnboardingStepperPage() {
           </div>
         ) : (
           /* Step Content Card */
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="rounded-2xl border border-border bg-white p-6 shadow-sm sm:p-8">
             {/* STEP 1: Create Organization */}
             {step === 1 && (
               <div className="space-y-6">
                 <div>
-                  <Badge variant="outline" className="mb-2 border-blue-200 bg-blue-50 text-blue-700">
+                  <Badge variant="outline" className="mb-2 border-primary/30 bg-primary-soft text-primary">
                     Step 1 of 5 • Organization Identity
                   </Badge>
-                  <h2 className="text-xl font-bold text-slate-900">
+                  <h2 className="text-xl font-bold text-foreground">
                     Create Your Organization Workspace
                   </h2>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-muted-foreground">
                     Set up your institution profile and claim your unique CampusBaba subdomain.
                   </p>
                 </div>
@@ -640,7 +640,7 @@ export default function OnboardingStepperPage() {
                       id="inst-type"
                       value={orgForm.institutionType}
                       onChange={(e) => handleInstitutionTypeChange(e.target.value)}
-                      className="mt-1.5 flex h-11 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+                      className="mt-1.5 flex h-11 w-full rounded-md border border-border bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                     >
                       {INSTITUTION_TYPES.map((t) => (
                         <option key={t.value} value={t.value}>
@@ -652,7 +652,7 @@ export default function OnboardingStepperPage() {
 
                   <div>
                     <Label htmlFor="subdomain">Workspace Subdomain *</Label>
-                    <div className="mt-1.5 flex items-center rounded-md border border-slate-200 focus-within:ring-2 focus-within:ring-blue-600">
+                    <div className="mt-1.5 flex items-center rounded-md border border-border focus-within:ring-2 focus-within:ring-primary">
                       <Input
                         id="subdomain"
                         placeholder="dhakaideal"
@@ -668,21 +668,21 @@ export default function OnboardingStepperPage() {
                         }}
                         className="h-11 border-0 font-mono focus-visible:ring-0"
                       />
-                      <span className="bg-slate-100 px-3 py-2.5 text-xs font-mono text-slate-500 border-l border-slate-200">
+                      <span className="bg-muted px-3 py-2.5 text-xs font-mono text-muted-foreground border-l border-border">
                         .{baseDomain}
                       </span>
                     </div>
                     <div className="mt-1.5 flex items-center gap-1.5 text-xs">
                       {slugCheck.checking ? (
-                        <span className="flex items-center gap-1 text-slate-500">
+                        <span className="flex items-center gap-1 text-muted-foreground">
                           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking availability...
                         </span>
                       ) : slugCheck.available === true ? (
-                        <span className="flex items-center gap-1 font-medium text-emerald-600">
+                        <span className="flex items-center gap-1 font-medium text-success">
                           <CheckCircle2 className="h-3.5 w-3.5" /> {orgForm.subdomain}.{baseDomain} is available!
                         </span>
                       ) : slugCheck.available === false ? (
-                        <span className="flex items-center gap-1 font-medium text-rose-600">
+                        <span className="flex items-center gap-1 font-medium text-danger">
                           <AlertCircle className="h-3.5 w-3.5" /> {slugCheck.reason || "Subdomain unavailable"}
                         </span>
                       ) : null}
@@ -729,13 +729,13 @@ export default function OnboardingStepperPage() {
             {step === 2 && (
               <div className="space-y-6">
                 <div>
-                  <Badge variant="outline" className="mb-2 border-amber-200 bg-amber-50 text-amber-800">
+                  <Badge variant="outline" className="mb-2 border-warning/30 bg-warning-bg text-warning">
                     Step 2 of 5 • Organization SuperAdmin (Master)
                   </Badge>
-                  <h2 className="text-xl font-bold text-slate-900">
+                  <h2 className="text-xl font-bold text-foreground">
                     Setup Master SuperAdmin Account
                   </h2>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-muted-foreground">
                     As the Organization SuperAdmin, you own this workspace, manage other admins, and can change any login ID or password anytime from the top-right Settings panel.
                   </p>
                 </div>
@@ -774,7 +774,7 @@ export default function OnboardingStepperPage() {
                       <button
                         type="button"
                         onClick={generatePassword}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                       >
                         <Wand2 className="h-3.5 w-3.5" /> Auto-Generate
                       </button>
@@ -793,7 +793,7 @@ export default function OnboardingStepperPage() {
                       <button
                         type="button"
                         onClick={() => setShowPass(!showPass)}
-                        className="absolute right-3 top-3 text-slate-400 hover:text-slate-700"
+                        className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
                       >
                         {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -822,22 +822,22 @@ export default function OnboardingStepperPage() {
               <div className="space-y-6">
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
-                    <Badge variant="outline" className="mb-2 border-emerald-200 bg-emerald-50 text-emerald-800">
+                    <Badge variant="outline" className="mb-2 border-success/30 bg-success-bg text-success">
                       Step 3 of 5 • Plan &amp; {trialDays}-Day Free Trial
                     </Badge>
-                    <h2 className="text-xl font-bold text-slate-900">
+                    <h2 className="text-xl font-bold text-foreground">
                       Select Your Plan (Free for {trialDays} Days)
                     </h2>
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-muted-foreground">
                       Use all features free for 1 full week. No payment is required today — pay via bKash or Bank only when your trial expires.
                     </p>
                   </div>
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-right">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
+                  <div className="rounded-xl border border-success/30 bg-success-bg px-4 py-2.5 text-right">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-success">
                       <Clock className="h-4 w-4" />
                       <span>Due Today: ৳0 BDT</span>
                     </div>
-                    <p className="text-[11px] text-emerald-700">
+                    <p className="text-[11px] text-success">
                       Trial valid until {trialEndDatePreview}
                     </p>
                   </div>
@@ -888,20 +888,20 @@ export default function OnboardingStepperPage() {
                         onClick={() => setSelectedPlanCode(plan.code)}
                         className={`cursor-pointer rounded-2xl border p-5 transition ${
                           active
-                            ? "border-blue-600 bg-blue-50/50 ring-2 ring-blue-600/20"
-                            : "border-slate-200 hover:border-slate-300"
+                            ? "border-primary bg-primary/50 ring-2 ring-primary/20"
+                            : "border-border hover:border-border"
                         }`}
                       >
                         <div className="flex items-start justify-between">
                           <div>
-                            <h3 className="font-bold text-slate-900">{plan.name}</h3>
-                            <p className="text-xs font-mono text-slate-500">{plan.code}</p>
+                            <h3 className="font-bold text-foreground">{plan.name}</h3>
+                            <p className="text-xs font-mono text-muted-foreground">{plan.code}</p>
                           </div>
                           <Badge
                             className={
                               active
-                                ? "bg-blue-700 text-white"
-                                : "bg-slate-100 text-slate-700"
+                                ? "bg-primary text-white"
+                                : "bg-muted text-foreground"
                             }
                           >
                             {active ? "Selected" : "Choose"}
@@ -909,24 +909,24 @@ export default function OnboardingStepperPage() {
                         </div>
 
                         <div className="mt-4 flex items-baseline gap-2">
-                          <span className="text-2xl font-extrabold text-slate-900">
+                          <span className="text-2xl font-extrabold text-foreground">
                             {plan.priceBdt > 0
                               ? `৳${plan.priceBdt.toLocaleString()}/mo`
                               : `৳${plan.perStudentFeeBdt}/student`}
                           </span>
-                          <span className="text-xs font-semibold text-emerald-700">
+                          <span className="text-xs font-semibold text-success">
                             • First {trialDays} days FREE
                           </span>
                         </div>
 
-                        <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-600">
-                          <span className="rounded-md bg-white px-2.5 py-1 border border-slate-200">
+                        <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                          <span className="rounded-md bg-white px-2.5 py-1 border border-border">
                             Students:{" "}
                             <strong>
                               {plan.maxStudents === -1 ? "Unlimited" : plan.maxStudents}
                             </strong>
                           </span>
-                          <span className="rounded-md bg-white px-2.5 py-1 border border-slate-200">
+                          <span className="rounded-md bg-white px-2.5 py-1 border border-border">
                             Teachers:{" "}
                             <strong>
                               {plan.maxTeachers === -1 ? "Unlimited" : plan.maxTeachers}
@@ -944,19 +944,19 @@ export default function OnboardingStepperPage() {
             {step === 4 && (
               <div className="space-y-6">
                 <div>
-                  <Badge variant="outline" className="mb-2 border-purple-200 bg-purple-50 text-purple-800">
+                  <Badge variant="outline" className="mb-2 border-primary/30 bg-primary-soft text-primary">
                     Step 4 of 5 • Configure All Settings &amp; Modules
                   </Badge>
-                  <h2 className="text-xl font-bold text-slate-900">
+                  <h2 className="text-xl font-bold text-foreground">
                     Customize Modules, Grading &amp; Academic Preferences
                   </h2>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-muted-foreground">
                     Enable the exact features your institution needs. You can toggle these later anytime.
                   </p>
                 </div>
 
                 {/* Academic Settings Row */}
-                <div className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-muted p-4 sm:grid-cols-3">
                   <div>
                     <Label>Grading System</Label>
                     <select
@@ -967,7 +967,7 @@ export default function OnboardingStepperPage() {
                           gradingScheme: e.target.value as "gpa5" | "percentage",
                         })
                       }
-                      className="mt-1.5 flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
+                      className="mt-1.5 flex h-10 w-full rounded-md border border-border bg-white px-3 text-sm"
                     >
                       <option value="gpa5">NCTB Standard 5.00 GPA</option>
                       <option value="percentage">Percentage Marks (100%)</option>
@@ -984,7 +984,7 @@ export default function OnboardingStepperPage() {
                           language: e.target.value as "en" | "bn",
                         })
                       }
-                      className="mt-1.5 flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
+                      className="mt-1.5 flex h-10 w-full rounded-md border border-border bg-white px-3 text-sm"
                     >
                       <option value="en">English (Default)</option>
                       <option value="bn">বাংলা (Bangla)</option>
@@ -1001,7 +1001,7 @@ export default function OnboardingStepperPage() {
                           weekendDays: e.target.value.split(","),
                         })
                       }
-                      className="mt-1.5 flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
+                      className="mt-1.5 flex h-10 w-full rounded-md border border-border bg-white px-3 text-sm"
                     >
                       <option value="friday,saturday">Friday &amp; Saturday</option>
                       <option value="friday">Friday Only</option>
@@ -1019,24 +1019,24 @@ export default function OnboardingStepperPage() {
                         onClick={() => toggleFeature(mod.key)}
                         className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${
                           enabled
-                            ? "border-blue-600 bg-blue-50/40"
-                            : "border-slate-200 bg-white hover:bg-slate-50"
+                            ? "border-primary bg-primary/40"
+                            : "border-border bg-white hover:bg-muted"
                         }`}
                       >
                         <div
                           className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded ${
                             enabled
-                              ? "bg-blue-700 text-white"
-                              : "border border-slate-300 bg-white"
+                              ? "bg-primary text-white"
+                              : "border border-border bg-white"
                           }`}
                         >
                           {enabled && <Check className="h-3.5 w-3.5" />}
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-slate-900">
+                          <p className="text-sm font-semibold text-foreground">
                             {mod.label}
                           </p>
-                          <p className="text-xs text-slate-500">{mod.desc}</p>
+                          <p className="text-xs text-muted-foreground">{mod.desc}</p>
                         </div>
                       </div>
                     );
@@ -1049,61 +1049,61 @@ export default function OnboardingStepperPage() {
             {step === 5 && (
               <div className="space-y-6">
                 <div>
-                  <Badge variant="outline" className="mb-2 border-emerald-200 bg-emerald-50 text-emerald-800">
+                  <Badge variant="outline" className="mb-2 border-success/30 bg-success-bg text-success">
                     Step 5 of 5 • Ready to Launch
                   </Badge>
-                  <h2 className="text-xl font-bold text-slate-900">
+                  <h2 className="text-xl font-bold text-foreground">
                     Review Your Setup &amp; Start {trialDays}-Day Free Trial
                   </h2>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-muted-foreground">
                     Verify your details below. Your workspace will be provisioned immediately in PostgreSQL RLS.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <div className="rounded-xl border border-border bg-muted p-4 space-y-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                       Organization &amp; Workspace
                     </h3>
-                    <p className="text-base font-bold text-slate-900">{orgForm.name}</p>
-                    <p className="text-xs font-mono text-blue-700">
+                    <p className="text-base font-bold text-foreground">{orgForm.name}</p>
+                    <p className="text-xs font-mono text-primary">
                       https://{orgForm.subdomain}.{baseDomain}
                     </p>
-                    <p className="text-xs text-slate-600 capitalize">
+                    <p className="text-xs text-muted-foreground capitalize">
                       Type: {orgForm.institutionType.replace(/_/g, " ")}
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <div className="rounded-xl border border-border bg-muted p-4 space-y-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                       Master SuperAdmin
                     </h3>
-                    <p className="text-base font-bold text-slate-900">
+                    <p className="text-base font-bold text-foreground">
                       {accountForm.fullName}
                     </p>
-                    <p className="text-xs font-mono text-slate-700">
+                    <p className="text-xs font-mono text-foreground">
                       Login ID: {accountForm.email}
                     </p>
-                    <p className="text-xs text-amber-700 font-semibold">
+                    <p className="text-xs text-warning font-semibold">
                       Full Master Admin &amp; Settings Control
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-2 sm:col-span-2">
+                  <div className="rounded-xl border border-success/30 bg-success/70 p-4 space-y-2 sm:col-span-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-success">
                           Trial &amp; Billing Lifecycle
                         </h3>
-                        <p className="text-sm font-bold text-slate-900">
+                        <p className="text-sm font-bold text-foreground">
                           {selectedPlan.name} — {trialDays}-Day Free Trial (Ends {trialEndDatePreview})
                         </p>
                       </div>
-                      <Badge className="bg-emerald-600 text-white">
+                      <Badge className="bg-success text-white">
                         ৳0 Due Today
                       </Badge>
                     </div>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-muted-foreground">
                       Enjoy unrestricted access for 1 week. Once the 7-day trial expires, you can pay using our official{" "}
                       <strong>bKash Number / QR Code</strong> or <strong>Bank Transfer</strong> directly inside your{" "}
                       <strong>Billing &amp; Subscription</strong> panel.
@@ -1111,8 +1111,8 @@ export default function OnboardingStepperPage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-slate-200 p-4 space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Verification</h3>
+                <div className="rounded-xl border border-border p-4 space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Verification</h3>
                   {requiresOtp && (
                     <div className="grid gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
                       <div className="grid gap-1">
@@ -1129,13 +1129,13 @@ export default function OnboardingStepperPage() {
                     </div>
                   )}
                   <Turnstile onToken={setTurnstileToken} />
-                  {!requiresOtp && <p className="text-xs text-slate-500">We may ask you to confirm you are human before the workspace is created.</p>}
+                  {!requiresOtp && <p className="text-xs text-muted-foreground">We may ask you to confirm you are human before the workspace is created.</p>}
                 </div>
               </div>
             )}
 
             {/* Footer Navigation Buttons */}
-            <div className="mt-8 flex items-center justify-between border-t border-slate-200 pt-5">
+            <div className="mt-8 flex items-center justify-between border-t border-border pt-5">
               {step > 1 ? (
                 <Button
                   type="button"
@@ -1155,7 +1155,7 @@ export default function OnboardingStepperPage() {
                 <Button
                   type="button"
                   onClick={goNext}
-                  className="h-11 px-6 rounded-xl bg-blue-700 text-white hover:bg-blue-800"
+                  className="h-11 px-6 rounded-xl bg-primary text-white hover:bg-primary"
                 >
                   Continue to Step {step + 1}
                   <ChevronRight className="ml-1.5 h-4 w-4" />

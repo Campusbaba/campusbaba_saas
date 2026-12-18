@@ -2,15 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
+import { ThemeGallery } from "@/components/shell/ThemeGallery";
 import { useTranslation } from "react-i18next";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import {
   Settings,
   Type,
-  Sun,
-  Moon,
-  Monitor,
   KeyRound,
   Sliders,
   Crown,
@@ -78,8 +76,10 @@ const FONT_PRESETS = [
 function generatePassword(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#!";
   let pw = "Cb@";
-  for (let i = 0; i < 9; i++) {
-    pw += chars.charAt(Math.floor(Math.random() * chars.length));
+  const bytes = new Uint32Array(12);
+  crypto.getRandomValues(bytes);
+  for (let i = 0; i < bytes.length; i++) {
+    pw += chars.charAt(bytes[i] % chars.length);
   }
   return pw;
 }
@@ -201,7 +201,7 @@ export function SettingsPanel({
               <Badge
                 variant={role === "superadmin" ? "default" : "secondary"}
                 className={`text-[10px] capitalize ${
-                  role === "superadmin" ? "bg-amber-600 text-white" : ""
+                  role === "superadmin" ? "bg-warning text-white" : ""
                 }`}
               >
                 {role === "superadmin" ? "Org Master" : role}
@@ -318,33 +318,15 @@ export function SettingsPanel({
                 </div>
               </div>
 
-              {/* Theme Mode */}
+              {/* Theme */}
               <div className="rounded-xl border border-border p-4 space-y-3 bg-card">
                 <div>
-                  <p className="text-xs font-semibold">Color Theme</p>
+                  <p className="text-xs font-semibold">Theme</p>
                   <p className="text-[11px] text-muted-foreground">
-                    Switch between Light, Dark, or match your device
+                    Pick one of eight themes. It is saved on this device.
                   </p>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { value: "light", label: "Light", icon: Sun },
-                    { value: "dark", label: "Dark", icon: Moon },
-                    { value: "system", label: "System", icon: Monitor },
-                  ].map(({ value, label, icon: Icon }) => (
-                    <Button
-                      key={value}
-                      type="button"
-                      size="sm"
-                      variant={theme === value ? "default" : "outline"}
-                      onClick={() => setTheme(value)}
-                      className="h-9 text-xs justify-center"
-                    >
-                      <Icon className="h-3.5 w-3.5 mr-1.5" />
-                      {label}
-                    </Button>
-                  ))}
-                </div>
+                <ThemeGallery />
               </div>
 
               {/* Layout Density & Font Family */}
@@ -461,7 +443,7 @@ export function SettingsPanel({
                   size="sm"
                   onClick={() => {
                     resetPrefs();
-                    setTheme("light");
+                    setTheme("indigo");
                     toast.success("Display settings reset to defaults");
                   }}
                   className="h-8 text-xs"

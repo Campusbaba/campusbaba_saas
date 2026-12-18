@@ -240,7 +240,7 @@ export default function PaymentsPage() {
                         variant="outline"
                         size="sm"
                         title={t("payments.viewInvoice")}
-                        className="h-7 gap-1.5 text-xs text-blue-600 border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                        className="h-7 gap-1.5 text-xs text-primary border-primary/30 hover:bg-primary-soft hover:text-primary"
                         onClick={() => setInvoice(r)}
                     >
                         <Eye size={12} />{t("payments.invoice")}
@@ -309,13 +309,13 @@ export default function PaymentsPage() {
     return (
         <>
             <Header title={t("common.pages.payments")} />
-            <main className="p-5 space-y-5">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
                 {/* ── Stats ─────────────────────────────────────────── */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <StatCard label={t("payments.totalRevenue")} value={formatCurrency(stats?.totalRevenue ?? 0)} icon={TrendingUp} color="bg-green-500" />
-                    <StatCard label={t("payments.pendingAmount")} value={formatCurrency(stats?.pendingAmount ?? 0)} icon={Clock} color="bg-yellow-500" />
-                    <StatCard label={t("payments.paidPayments")} value={paidCount} icon={CheckCircle2} color="bg-blue-500" />
-                    <StatCard label={t("payments.overdue")} value={overdueCount} icon={AlertCircle} color="bg-red-500" />
+                    <StatCard label={t("payments.totalRevenue")} value={formatCurrency(stats?.totalRevenue ?? 0)} icon={TrendingUp} color="bg-success" />
+                    <StatCard label={t("payments.pendingAmount")} value={formatCurrency(stats?.pendingAmount ?? 0)} icon={Clock} color="bg-warning" />
+                    <StatCard label={t("payments.paidPayments")} value={paidCount} icon={CheckCircle2} color="bg-primary" />
+                    <StatCard label={t("payments.overdue")} value={overdueCount} icon={AlertCircle} color="bg-danger" />
                 </div>
 
                 {/* ── Tabs ──────────────────────────────────────────── */}
@@ -386,7 +386,7 @@ export default function PaymentsPage() {
                     <div className="grid grid-cols-2 gap-3">
                         {/* Student */}
                         <div className="col-span-2 md:col-span-1">
-                            <Label>{t("payments.student")} <span className="text-red-500">*</span></Label>
+                            <Label>{t("payments.student")} <span className="text-danger">*</span></Label>
                             <FormCombobox
                                 items={students}
                                 value={form.studentId}
@@ -400,7 +400,7 @@ export default function PaymentsPage() {
 
                         {/* Course */}
                         <div className="col-span-2 md:col-span-1">
-                            <Label>{t("payments.course")} <span className="text-red-500">*</span></Label>
+                            <Label>{t("payments.course")} <span className="text-danger">*</span></Label>
                             <FormCombobox
                                 items={courses}
                                 value={form.courseId}
@@ -414,7 +414,7 @@ export default function PaymentsPage() {
 
                         {/* Amount */}
                         <div>
-                            <Label>{t("payments.amount")} <span className="text-red-500">*</span></Label>
+                            <Label>{t("payments.amount")} <span className="text-danger">*</span></Label>
                             <Input type="number" value={form.amount} onChange={e => f("amount", e.target.value)} required min={0} />
                         </div>
 
@@ -470,7 +470,7 @@ export default function PaymentsPage() {
 
                         {/* Due Date */}
                         <div>
-                            <Label>{t("payments.dueDate")} <span className="text-red-500">*</span></Label>
+                            <Label>{t("payments.dueDate")} <span className="text-danger">*</span></Label>
                             <Input type="date" value={form.dueDate} onChange={e => f("dueDate", e.target.value)} required />
                         </div>
 
@@ -482,13 +482,13 @@ export default function PaymentsPage() {
 
                         {/* Academic Year */}
                         <div>
-                            <Label>{t("payments.academicYear")} <span className="text-red-500">*</span></Label>
+                            <Label>{t("payments.academicYear")} <span className="text-danger">*</span></Label>
                             <Input value={form.academicYear} onChange={e => f("academicYear", e.target.value)} placeholder="e.g. 2024-2025" required />
                         </div>
 
                         {/* Semester */}
                         <div>
-                            <Label>{t("payments.semester")} <span className="text-red-500">*</span></Label>
+                            <Label>{t("payments.semester")} <span className="text-danger">*</span></Label>
                             <Input value={form.semester} onChange={e => f("semester", e.target.value)} placeholder="e.g. Spring 2025" required />
                         </div>
 

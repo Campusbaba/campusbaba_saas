@@ -234,7 +234,7 @@ export default function OperationsPage() {
   return (
     <>
       <Header title="Operations" />
-      <main className="p-5">
+      <main className="mx-auto w-full max-w-[1600px] p-4 sm:p-6 animate-in-page">
         {tabs.length ? <ModuleTabs tabs={tabs} /> : <p className="text-sm text-muted-foreground">Transport, hostel and library modules are turned off. Enable them in Settings → Feature modules.</p>}
       </main>
     </>

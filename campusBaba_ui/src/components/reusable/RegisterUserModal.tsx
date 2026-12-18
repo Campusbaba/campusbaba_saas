@@ -55,10 +55,10 @@ function buildToken(payload: {
 }
 
 const ROLES: { value: Role; label: string; color: string }[] = [
-    { value: "teacher", label: "Teacher", color: "bg-blue-50 text-blue-700 border-blue-200" },
-    { value: "student", label: "Student", color: "bg-purple-50 text-purple-700 border-purple-200" },
-    { value: "employee", label: "Employee", color: "bg-amber-50 text-amber-700 border-amber-200" },
-    { value: "parent", label: "Parent", color: "bg-green-50 text-green-700 border-green-200" },
+    { value: "teacher", label: "Teacher", color: "bg-primary-soft text-primary border-primary/30" },
+    { value: "student", label: "Student", color: "bg-primary-soft text-primary border-primary/30" },
+    { value: "employee", label: "Employee", color: "bg-warning-bg text-warning border-warning/30" },
+    { value: "parent", label: "Parent", color: "bg-success-bg text-success border-success/30" },
 ];
 
 export function RegisterUserModal({ open, onClose }: Props) {

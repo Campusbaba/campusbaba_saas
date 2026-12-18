@@ -61,6 +61,8 @@ import {
   listSupportTickets,
   getSupportTicket,
   replySupportTicket,
+  listDemoWorkspaces,
+  resetDemoWorkspace,
 } from "../controllers/platformOpsController";
 import { requireSuperAdmin, requirePlatformPermission as can, rateLimit } from "../middlewares/authMiddleware";
 import { PLATFORM_PERMISSIONS as P } from "../domain/rbac/PlatformPermissions";
@@ -157,5 +159,9 @@ router.get("/notices", can(P.DASHBOARD_READ), getGlobalNotices);
 router.post("/notices", can(P.NOTICES_MANAGE), createGlobalNotice);
 router.put("/notices/:id", can(P.NOTICES_MANAGE), updateGlobalNotice);
 router.delete("/notices/:id", can(P.NOTICES_MANAGE), deleteGlobalNotice);
+
+// Demo workspaces
+router.get("/demo-workspaces", can(P.TENANTS_READ), listDemoWorkspaces);
+router.post("/demo-workspaces/:slug/reset", can(P.TENANTS_LIFECYCLE), rateLimit({ windowSeconds: 600, maxRequests: 5, keyPrefix: "sa_demo_reset" }), resetDemoWorkspace);
 
 export default router;

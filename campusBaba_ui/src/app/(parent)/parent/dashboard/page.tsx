@@ -1,8 +1,12 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Header } from "@/components/layout/Header";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { ChartTooltip, EmptyState, KpiCard, PageBody, Panel } from "@/components/kit";
+import { FeeInvoicesCard } from "@/components/fees/FeeInvoicesCard";
+import { greeting, pct } from "@/lib/format";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePayments } from "@/hooks/usePayments";
 import { useAttendance } from "@/hooks/useAttendance";
@@ -11,22 +15,15 @@ import { useExams } from "@/hooks/useExams";
 import { useExamMarks } from "@/hooks/useExamMarks";
 import { useRoutines } from "@/hooks/useRoutines";
 import { useAuth } from "@/hooks/useAuth";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useTranslation } from "react-i18next";
-import { CreditCard, CalendarCheck, GraduationCap, BookOpen, FileCheck, LayoutList } from "lucide-react";
+import { CreditCard, CalendarCheck, GraduationCap, BookOpen, FileCheck } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { buildMonthlyChartData } from "@/utils/attendanceChart";
-import {
-    LineChart,
-    Line,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    Legend,
-    ResponsiveContainer,
-} from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 export default function ParentDashboard() {
+  const hydrated = useHydrated();
     const { referenceId } = useAuth();
     const { children, childrenLoading, fetchChildren } = useParents({}, false);
     const { payments, loading: pLoading, fetchStudentPayments } = usePayments({}, false);
@@ -71,7 +68,7 @@ export default function ParentDashboard() {
 
     const totalPaid = payments.filter((p) => p.paymentStatus === "paid").reduce((acc, p) => acc + p.amount, 0);
     const pendingAmount = payments.filter((p) => p.paymentStatus !== "paid").reduce((acc, p) => acc + p.amount, 0);
-    const presentDays = attendances.filter((a) => a.status === "present").length;
+    const presentDays = attendances.filter((a) => a.status === "present" || a.status === "late").length;
     const totalDays = attendances.length;
     const attendanceRate = totalDays > 0 ? Math.round((presentDays / totalDays) * 100) : null;
     const upcomingExams = exams.filter((e) => e.status === "scheduled").length;
@@ -83,101 +80,133 @@ export default function ParentDashboard() {
 
     const monthlyChartData = useMemo(() => buildMonthlyChartData(attendances), [attendances]);
 
-    const stats = [
-        { label: t("parentPortal.dashboard.totalPaid"), value: formatCurrency(totalPaid), icon: CreditCard, color: "text-green-600", bg: "bg-green-50", sub: pendingAmount > 0 ? `${formatCurrency(pendingAmount)} ${t("parentPortal.dashboard.pending")}` : t("parentPortal.dashboard.allClear") },
-        { label: t("parentPortal.dashboard.attendance"), value: attendanceRate !== null ? `${attendanceRate}%` : "—", icon: CalendarCheck, color: "text-blue-600", bg: "bg-blue-50", sub: `${presentDays} / ${totalDays} days` },
-        { label: t("parentPortal.dashboard.class"), value: classroomName, icon: GraduationCap, color: "text-purple-600", bg: "bg-purple-50", sub: selectedStudent?.studentId ?? "" },
-        { label: t("parentPortal.dashboard.upcomingExams"), value: String(upcomingExams), icon: FileCheck, color: "text-orange-600", bg: "bg-orange-50", sub: `${exams.length} total` },
-        { label: t("parentPortal.dashboard.avgMarks"), value: avgMarks !== null ? `${avgMarks}%` : "—", icon: BookOpen, color: "text-indigo-600", bg: "bg-indigo-50", sub: `${marks.length} ${t("parentPortal.dashboard.results")}` },
-        { label: t("parentPortal.dashboard.subjects"), value: String(uniqueSubjects.length), icon: LayoutList, color: "text-teal-600", bg: "bg-teal-50", sub: uniqueSubjects.slice(0, 2).join(", ") || "—" },
-    ];
+    const recentMarks = marks.slice(0, 5);
+    const nextExams = exams.filter((e) => e.status === "scheduled").slice(0, 4);
 
     return (
         <>
             <Header title={t("parentPortal.dashboard.title")} />
-            <main className="p-5 space-y-6">
-
-                {/* Child selector */}
-                {children.length > 0 && (
-                    <div className="flex items-center gap-3">
-                        <span className="text-sm font-medium text-muted-foreground">{t("parentPortal.dashboard.viewingStatsFor")}</span>
-                        <Select value={selectedStudentId} onValueChange={setSelectedStudentId}>
-                            <SelectTrigger className="w-56"><SelectValue placeholder={t("parentPortal.dashboard.selectChild")} /></SelectTrigger>
-                            <SelectContent>
-                                {children.map((c) => (
-                                    <SelectItem key={c._id} value={c._id}>{c.firstName} {c.lastName}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+            <PageBody>
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <h2 className="text-2xl font-semibold tracking-tight">{hydrated ? greeting() : "Welcome"}</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {selectedStudent ? <>Here is how <span className="font-medium text-foreground">{selectedStudent.firstName}</span> is doing{classroomName !== "—" ? ` in ${classroomName}` : ""}.</> : "Your children's progress at a glance."}
+                        </p>
                     </div>
-                )}
-
-                {/* Stats grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
-                    {stats.map((s) => (
-                        <Card key={s.label}>
-                            <CardContent className="pt-5">
-                                <div className="flex flex-col gap-2">
-                                    <span className={`h-9 w-9 rounded-lg flex items-center justify-center ${s.bg}`}>
-                                        <s.icon size={18} className={s.color} />
-                                    </span>
-                                    <div>
-                                        <p className="text-xs text-muted-foreground">{s.label}</p>
-                                        <p className="text-xl font-bold text-foreground mt-0.5">{childrenLoading ? "…" : s.value}</p>
-                                        {s.sub && <p className="text-xs text-muted-foreground mt-0.5 truncate">{s.sub}</p>}
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
-
-                {/* Charts */}
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                    <Card>
-                        <CardHeader><CardTitle>{t("parentPortal.dashboard.recentPayments")}</CardTitle></CardHeader>
-                        <CardContent>
-                            {pLoading ? <p className="text-sm text-muted-foreground">{t("parentPortal.dashboard.loading")}</p> : (
-                                <div className="space-y-2">
-                                    {payments.slice(0, 5).map((p, i) => (
-                                        <div key={i} className="flex items-center justify-between py-2 border-b border-border last:border-0">
-                                            <div>
-                                                <p className="text-sm text-foreground">{p.paymentType}</p>
-                                                <p className="text-xs text-muted-foreground">{formatDate(p.dueDate)}</p>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-sm font-semibold text-[var(--success)]">{formatCurrency(p.amount)}</span>
-                                                <Badge variant={p.paymentStatus === "paid" ? "default" : "secondary"}>{p.paymentStatus}</Badge>
-                                            </div>
-                                        </div>
+                    {children.length > 1 && (
+                        <div className="flex items-center gap-2">
+                            <span className="text-sm text-muted-foreground">{t("parentPortal.dashboard.viewingStatsFor")}</span>
+                            <Select value={selectedStudentId} onValueChange={setSelectedStudentId}>
+                                <SelectTrigger className="w-52 bg-card"><SelectValue placeholder={t("parentPortal.dashboard.selectChild")} /></SelectTrigger>
+                                <SelectContent>
+                                    {children.map((c) => (
+                                        <SelectItem key={c._id} value={c._id}>{c.firstName} {c.lastName}</SelectItem>
                                     ))}
-                                    {payments.length === 0 && <p className="text-sm text-muted-foreground">{t("parentPortal.dashboard.noPaymentsFound")}</p>}
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader><CardTitle>{t("parentPortal.dashboard.monthlyAttendance")}</CardTitle></CardHeader>
-                        <CardContent>
-                            {aLoading ? (
-                                <p className="text-sm text-muted-foreground">{t("parentPortal.dashboard.loading")}</p>
-                            ) : (
-                                <ResponsiveContainer width="100%" height={220}>
-                                    <LineChart data={monthlyChartData} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                                        <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                                        <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 10 }} />
-                                        <Tooltip formatter={(v: unknown) => [`${v}%`, t("parentPortal.dashboard.attendanceRate")]} />
-                                        <Legend />
-                                        <Line type="monotone" dataKey="Attendance Rate" stroke="#3b82f6" strokeWidth={2} dot={{ r: 5 }} connectNulls={false} />
-                                    </LineChart>
-                                </ResponsiveContainer>
-                            )}
-                        </CardContent>
-                    </Card>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
                 </div>
-            </main>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <KpiCard label={t("parentPortal.dashboard.attendance")} value={attendanceRate !== null ? `${attendanceRate}%` : "—"} hint={`${presentDays} of ${totalDays} days present`} icon={CalendarCheck} tone={attendanceRate !== null && attendanceRate < 75 ? "danger" : "success"} loading={childrenLoading || aLoading} />
+                    <KpiCard label={t("parentPortal.dashboard.avgMarks")} value={avgMarks !== null ? `${avgMarks}%` : "—"} hint={`${marks.length} ${t("parentPortal.dashboard.results")}`} icon={BookOpen} tone="primary" loading={childrenLoading} />
+                    <KpiCard label={t("parentPortal.dashboard.upcomingExams")} value={String(upcomingExams)} hint={`${exams.length} exams this session`} icon={FileCheck} tone="warning" loading={childrenLoading} />
+                    <KpiCard label={t("parentPortal.dashboard.totalPaid")} value={formatCurrency(totalPaid)} hint={pendingAmount > 0 ? `${formatCurrency(pendingAmount)} ${t("parentPortal.dashboard.pending")}` : t("parentPortal.dashboard.allClear")} icon={CreditCard} tone={pendingAmount > 0 ? "danger" : "info"} loading={pLoading} />
+                </div>
+
+                <FeeInvoicesCard studentId={selectedStudentId || undefined} />
+
+                <div className="grid gap-4 xl:grid-cols-3">
+                    <Panel className="xl:col-span-2" title={t("parentPortal.dashboard.monthlyAttendance")} description="Share of school days present, by month">
+                        {aLoading ? <div className="skeleton h-56 w-full" /> : monthlyChartData.length === 0 ? <EmptyState icon={CalendarCheck} title="No attendance yet" /> : (
+                            <div className="h-56">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <AreaChart data={monthlyChartData} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
+                                        <defs>
+                                            <linearGradient id="pAtt" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.3} />
+                                                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
+                                            </linearGradient>
+                                        </defs>
+                                        <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                                        <XAxis dataKey="month" tickLine={false} axisLine={false} />
+                                        <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} tickLine={false} axisLine={false} width={40} />
+                                        <Tooltip content={<ChartTooltip formatValue={(v) => pct(v)} />} />
+                                        <Area type="monotone" dataKey="Attendance Rate" name={t("parentPortal.dashboard.attendanceRate")} stroke="var(--chart-1)" strokeWidth={2} fill="url(#pAtt)" connectNulls={false} dot={{ r: 3 }} />
+                                    </AreaChart>
+                                </ResponsiveContainer>
+                            </div>
+                        )}
+                    </Panel>
+
+                    <Panel title="Upcoming exams" actions={<Link href="/parent/exams" className="text-xs font-medium text-primary hover:underline">All exams</Link>}>
+                        {nextExams.length === 0 ? <EmptyState icon={FileCheck} title="No upcoming exams" /> : (
+                            <ul className="space-y-2">
+                                {nextExams.map((e) => (
+                                    <li key={e._id} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
+                                        <span className="min-w-0">
+                                            <span className="block truncate text-sm font-medium">{e.name}</span>
+                                            <span className="block text-xs text-muted-foreground">{formatDate(e.date)}{e.startTime ? ` · ${e.startTime}` : ""}</span>
+                                        </span>
+                                        <Badge variant="secondary">{e.examType || "exam"}</Badge>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Panel>
+                </div>
+
+                <div className="grid gap-4 xl:grid-cols-2">
+                    <Panel title="Recent results" actions={<Link href="/parent/exams/marks" className="text-xs font-medium text-primary hover:underline">All results</Link>}>
+                        {recentMarks.length === 0 ? <EmptyState icon={BookOpen} title="No published results yet" /> : (
+                            <ul className="divide-y">
+                                {recentMarks.map((m, i) => {
+                                    const total = (m.examId as { totalMarks?: number })?.totalMarks ?? 100;
+                                    const share = Math.round((m.marksObtained / total) * 100);
+                                    return (
+                                        <li key={i} className="flex items-center gap-3 py-2.5">
+                                            <span className="min-w-0 flex-1 truncate text-sm">{(m.examId as { name?: string })?.name || "Exam"}</span>
+                                            <span className="text-sm font-medium tabular">{m.marksObtained}/{total}</span>
+                                            <Badge variant={share >= 80 ? "default" : share >= 40 ? "secondary" : "destructive"}>{m.grade || `${share}%`}</Badge>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </Panel>
+                    <Panel title={t("parentPortal.dashboard.recentPayments")} actions={<Link href="/parent/payments" className="text-xs font-medium text-primary hover:underline">Payments</Link>}>
+                        {payments.length === 0 ? <EmptyState icon={CreditCard} title={t("parentPortal.dashboard.noPaymentsFound")} /> : (
+                            <ul className="divide-y">
+                                {payments.slice(0, 5).map((p, i) => (
+                                    <li key={i} className="flex items-center justify-between gap-3 py-2.5">
+                                        <span>
+                                            <span className="block text-sm capitalize">{p.paymentType}</span>
+                                            <span className="block text-xs text-muted-foreground">{formatDate(p.dueDate)}</span>
+                                        </span>
+                                        <span className="flex items-center gap-2">
+                                            <span className="text-sm font-semibold tabular">{formatCurrency(p.amount)}</span>
+                                            <Badge variant={p.paymentStatus === "paid" ? "default" : "secondary"}>{p.paymentStatus}</Badge>
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Panel>
+                </div>
+
+                {uniqueSubjects.length > 0 && (
+                    <Panel title={t("parentPortal.dashboard.subjects")} description={`${uniqueSubjects.length} subjects in the routine`}>
+                        <div className="flex flex-wrap gap-2">
+                            {uniqueSubjects.map((s) => <span key={s} className="rounded-full border bg-surface-2 px-3 py-1 text-xs">{s}</span>)}
+                        </div>
+                    </Panel>
+                )}
+                {children.length === 0 && !childrenLoading && (
+                    <Panel><EmptyState icon={GraduationCap} title="No children linked to your account" description="Ask the school office to link your child to this guardian account." action={<Button asChild size="sm" variant="outline"><Link href="/parent/children">My children</Link></Button>} /></Panel>
+                )}
+            </PageBody>
         </>
     );
 }

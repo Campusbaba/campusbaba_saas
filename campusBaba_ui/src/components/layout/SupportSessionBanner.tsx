@@ -11,7 +11,7 @@ export function SupportSessionBanner() {
     <div
       role="status"
       className={`sticky top-0 z-[100] flex items-center justify-center gap-3 px-4 py-1.5 text-xs font-medium ${
-        mode === "write" ? "bg-red-600 text-white" : "bg-amber-400 text-slate-900"
+        mode === "write" ? "bg-danger text-white" : "bg-warning text-foreground"
       }`}
     >
       <span>

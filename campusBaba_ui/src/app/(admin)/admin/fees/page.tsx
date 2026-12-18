@@ -345,7 +345,7 @@ export default function FeesPage() {
   return (
     <>
       <Header title="Fees" />
-      <main className="p-5 space-y-5">
+      <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
         <SummaryCards />
         <ModuleTabs
           tabs={[
