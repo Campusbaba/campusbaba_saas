@@ -1,14 +1,14 @@
 import clsx from "clsx";
 
-type Variant = "primary" | "outline" | "ghost" | "lime" | "dark";
+type Variant = "primary" | "outline" | "ghost" | "sun" | "dark";
 type Size = "md" | "lg";
 
 const variants: Record<Variant, string> = {
   primary:
-    "text-white bg-linear-to-br from-violet to-violet-2 shadow-[0_10px_30px_-8px_rgb(124_92_255/0.7),inset_0_1px_0_rgb(255_255_255/0.25)] hover:shadow-[0_16px_40px_-8px_rgb(124_92_255/0.9),inset_0_1px_0_rgb(255_255_255/0.25)]",
-  outline: "bg-white border-[1.5px] border-line hover:border-violet hover:text-violet",
-  ghost: "hover:text-violet",
-  lime: "bg-lime text-ink shadow-[0_12px_30px_-10px_rgb(184_243_74/0.7)] hover:shadow-[0_18px_40px_-10px_rgb(184_243_74/0.9)]",
+    "text-white bg-linear-to-br from-brand to-brand-deep shadow-[0_10px_30px_-8px_rgb(37_99_235/0.7),inset_0_1px_0_rgb(255_255_255/0.25)] hover:shadow-[0_16px_40px_-8px_rgb(37_99_235/0.9),inset_0_1px_0_rgb(255_255_255/0.25)]",
+  outline: "bg-white border-[1.5px] border-line hover:border-brand hover:text-brand",
+  ghost: "hover:text-brand",
+  sun: "bg-sun text-ink shadow-[0_12px_30px_-10px_rgb(250_204_21/0.7)] hover:shadow-[0_18px_40px_-10px_rgb(250_204_21/0.9)]",
   dark: "bg-ink text-white hover:bg-ink-2",
 };
 

@@ -120,7 +120,7 @@ export function Features() {
                 <ul className="grid gap-2.5">
                   {c.list.map((li, i) => (
                     <motion.li key={li} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.07 }} className="flex items-start gap-3 font-semibold text-ink-2">
-                      <span className="mt-0.5 grid h-[22px] w-[22px] flex-none place-items-center rounded-full bg-linear-to-br from-violet to-pink text-white">
+                      <span className="mt-0.5 grid h-[22px] w-[22px] flex-none place-items-center rounded-full bg-linear-to-br from-brand to-accent text-white">
                         <Check size={12} strokeWidth={3.5} />
                       </span>
                       {li}
@@ -130,7 +130,7 @@ export function Features() {
               </motion.div>
             </AnimatePresence>
 
-            <div className="relative grid min-h-[380px] min-w-0 place-items-center overflow-hidden rounded-3xl bg-[radial-gradient(circle_at_20%_0%,#ece6ff,transparent_60%),radial-gradient(circle_at_100%_100%,#ffe1f0,transparent_55%),#f8f6ff] p-5 md:p-7">
+            <div className="relative grid min-h-[380px] min-w-0 place-items-center overflow-hidden rounded-3xl bg-[radial-gradient(circle_at_20%_0%,#dbeafe,transparent_60%),radial-gradient(circle_at_100%_100%,#e0f2fe,transparent_55%),#f5f9ff] p-5 md:p-7">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={tab}
@@ -172,7 +172,7 @@ function MockHead({ title, note }: { title: string; note: string }) {
 
 function AttendanceDemo() {
   const [rows, setRows] = useState([
-    { n: "Arif Hossain", c: "#7c5cff", p: true },
+    { n: "Arif Hossain", c: "#2563eb", p: true },
     { n: "Sadia Islam", c: "#ff8a65", p: true },
     { n: "Mahin Rahman", c: "#26c6da", p: false },
     { n: "Faria Akter", c: "#9ccc65", p: true },
@@ -183,7 +183,7 @@ function AttendanceDemo() {
     <MockCard>
       <MockHead title="Class 7 · Section A" note="Today, 9:05 AM" />
       {rows.map((r, i) => (
-        <div key={r.n} className="flex items-center gap-2.5 rounded-xl bg-[#faf9fe] px-2.5 py-2 text-[13.5px] font-semibold">
+        <div key={r.n} className="flex items-center gap-2.5 rounded-xl bg-[#f8fafc] px-2.5 py-2 text-[13.5px] font-semibold">
           <Avatar initials={r.n.split(" ").map((w) => w[0]).join("")} color={r.c} />
           {r.n}
           <div className="ml-auto flex gap-1">
@@ -197,7 +197,7 @@ function AttendanceDemo() {
                 }}
                 className={clsx(
                   "h-[26px] w-[30px] rounded-lg text-[11px] font-extrabold transition-colors",
-                  r.p === val ? (val ? "bg-green-500 text-white" : "bg-red-500 text-white") : "bg-[#eeecf7] text-muted",
+                  r.p === val ? (val ? "bg-green-500 text-white" : "bg-red-500 text-white") : "bg-[#e2e8f0] text-muted",
                 )}
               >
                 {val ? "P" : "A"}
@@ -213,7 +213,7 @@ function AttendanceDemo() {
         <motion.button
           whileTap={{ scale: 0.95 }}
           onClick={() => setSent(true)}
-          animate={{ backgroundColor: sent ? "#22c55e" : "#0e0b24" }}
+          animate={{ backgroundColor: sent ? "#22c55e" : "#0f172a" }}
           className="rounded-[10px] px-3.5 py-2 text-[12.5px] font-bold text-white"
         >
           {sent ? `✓ ${absent} SMS sent` : "Submit & notify"}
@@ -258,7 +258,7 @@ function FeesDemo() {
           setState("busy");
           setTimeout(() => setState("done"), 1000);
         }}
-        animate={{ backgroundColor: state === "done" ? "#22c55e" : "#7c5cff" }}
+        animate={{ backgroundColor: state === "done" ? "#22c55e" : "#2563eb" }}
         className="rounded-full py-3 font-bold text-white"
       >
         <AnimatePresence mode="wait">
@@ -332,7 +332,7 @@ function SmsDemo() {
   return (
     <MockCard>
       <MockHead title="To: All guardians · 1,240" note="SMS" />
-      <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-violet px-3.5 py-2.5 font-bn text-[14px] text-white">
+      <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-brand px-3.5 py-2.5 font-bn text-[14px] text-white">
         {msg.slice(0, n)}
         {n < msg.length && <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-white align-middle" />}
       </div>
@@ -357,8 +357,8 @@ function SmsDemo() {
 
 function RoutineDemo() {
   const subjects: [string, string][] = [
-    ["Bangla", "#7c5cff"],
-    ["English", "#ff5ca8"],
+    ["Bangla", "#2563eb"],
+    ["English", "#38bdf8"],
     ["Math", "#22c55e"],
     ["Science", "#f59e0b"],
     ["ICT", "#06b6d4"],
@@ -426,17 +426,17 @@ function AdmissionDemo() {
       <div className="flex gap-1.5">
         {[0, 1, 2].map((i) => (
           <div key={i} className="h-1.5 flex-1 overflow-hidden rounded bg-line">
-            <motion.div initial={{ width: 0 }} animate={{ width: i < 2 || done ? "100%" : "0%" }} transition={{ duration: 0.6, delay: i * 0.1 }} className="h-full bg-linear-to-r from-violet to-pink" />
+            <motion.div initial={{ width: 0 }} animate={{ width: i < 2 || done ? "100%" : "0%" }} transition={{ duration: 0.6, delay: i * 0.1 }} className="h-full bg-linear-to-r from-brand to-accent" />
           </div>
         ))}
       </div>
       {fields.map(([label, value], i) => (
-        <div key={label} className={clsx("rounded-[10px] border-[1.5px] px-3 py-2 text-[13px] transition-colors", typed[i] > 0 ? "border-violet" : "border-line")}>
+        <div key={label} className={clsx("rounded-[10px] border-[1.5px] px-3 py-2 text-[13px] transition-colors", typed[i] > 0 ? "border-brand" : "border-line")}>
           <small className="block text-[10.5px] font-bold text-muted">{label}</small>
           <span className="font-semibold">{value.slice(0, typed[i]) || "\u00a0"}</span>
         </div>
       ))}
-      <motion.div animate={{ opacity: done ? 1 : 0.5 }} className="rounded-full bg-linear-to-br from-violet to-violet-2 py-3 text-center font-bold text-white">
+      <motion.div animate={{ opacity: done ? 1 : 0.5 }} className="rounded-full bg-linear-to-br from-brand to-brand-deep py-3 text-center font-bold text-white">
         Continue to payment →
       </motion.div>
     </MockCard>

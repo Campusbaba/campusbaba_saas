@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { SectionHeading, Reveal } from "@/components/ui/motion";
 import { useLang } from "@/lib/i18n";
+import { BrandIcon } from "@/components/ui/Logo";
 import { Avatar } from "./Hero";
 
 type Role = "admin" | "teacher" | "parent" | "student";
@@ -33,7 +34,7 @@ export function Apps() {
 
   return (
     <section id="apps" className="relative overflow-hidden bg-ink py-24 text-white md:py-28">
-      <div aria-hidden className="pointer-events-none absolute -left-40 top-20 h-[500px] w-[500px] rounded-full bg-violet/25 blur-[120px]" />
+      <div aria-hidden className="pointer-events-none absolute -left-40 top-20 h-[500px] w-[500px] rounded-full bg-brand/25 blur-[120px]" />
       <div ref={ref} className="container-x grid items-center gap-16 lg:grid-cols-2">
         <div className="min-w-0">
           <SectionHeading
@@ -49,13 +50,13 @@ export function Apps() {
                 onClick={() => setRole(r)}
                 className={clsx(
                   "relative flex items-center gap-4 overflow-hidden rounded-[18px] border px-[18px] py-4 text-left transition-colors",
-                  role === r ? "border-violet/60 bg-violet/15" : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]",
+                  role === r ? "border-brand/60 bg-brand/15" : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]",
                 )}
               >
                 <span className="grid h-[50px] w-[50px] flex-none place-items-center rounded-[14px] bg-white/[0.07] text-[26px]">{info[r].icon}</span>
                 <div>
                   <b className="block text-[17px]">{info[r].title}</b>
-                  <small className="text-sm text-[#aaa5cf]">{info[r].desc}</small>
+                  <small className="text-sm text-[#94a3b8]">{info[r].desc}</small>
                 </div>
                 {role === r && (
                   <motion.span
@@ -63,7 +64,7 @@ export function Apps() {
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: paused || !inView ? 0 : 1 }}
                     transition={{ duration: CYCLE_MS / 1000, ease: "linear" }}
-                    className="absolute bottom-0 left-0 h-0.5 w-full origin-left bg-lime"
+                    className="absolute bottom-0 left-0 h-0.5 w-full origin-left bg-sun"
                   />
                 )}
               </button>
@@ -72,16 +73,21 @@ export function Apps() {
         </div>
 
         <Reveal className="relative grid place-items-center">
-          <div aria-hidden className="absolute h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgb(124_92_255/0.55),transparent_65%)] blur-2xl" />
+          <div aria-hidden className="absolute h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgb(37_99_235/0.55),transparent_65%)] blur-2xl" />
           <motion.div
             initial={{ rotate: -6, y: 40 }}
             whileInView={{ rotate: 0, y: 0 }}
             viewport={{ once: true }}
             transition={{ type: "spring", stiffness: 60, damping: 14 }}
-            className="relative z-10 h-[610px] w-[300px] rounded-[48px] bg-linear-to-br from-[#2c2850] to-[#120f2a] p-3 shadow-[0_0_0_2px_#3a3566,0_50px_100px_-20px_rgb(0_0_0/0.6)]"
+            className="relative z-10 h-[610px] w-[300px] rounded-[48px] bg-linear-to-br from-[#1e293b] to-[#0b1120] p-3 shadow-[0_0_0_2px_#334155,0_50px_100px_-20px_rgb(0_0_0/0.6)]"
           >
             <div className="absolute left-1/2 top-5 z-20 h-[26px] w-[92px] -translate-x-1/2 rounded-full bg-black" />
-            <div className="relative h-full overflow-hidden rounded-[38px] bg-[#f8f7fd] text-ink">
+            <div className="relative h-full overflow-hidden rounded-[38px] bg-[#f8fafc] text-ink">
+              {/* status bar with the app icon, like the installed PWA */}
+              <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-7 pt-[22px] text-[11px] font-bold">
+                <span>9:41</span>
+                <BrandIcon size={18} className="rounded-[5px]" />
+              </div>
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.div
                   key={role}
@@ -117,7 +123,7 @@ function Head({ small, name, initials, color }: { small: string; name: string; i
 }
 function HeroCard({ k, v, s }: { k: string; v: string; s: string }) {
   return (
-    <div className="rounded-[18px] bg-linear-to-br from-violet to-pink p-4 text-white">
+    <div className="rounded-[18px] bg-linear-to-br from-brand to-accent p-4 text-white">
       <small className="text-xs opacity-85">{k}</small>
       <strong className="block text-[30px] font-extrabold tracking-tight">{v}</strong>
       <small className="text-xs opacity-85">{s}</small>
@@ -154,7 +160,7 @@ function PhoneScreen({ role }: { role: Role }) {
     case "admin":
       return (
         <>
-          <Head small="Admin dashboard" name="Your School" initials="PR" color="#7c5cff" />
+          <Head small="Admin dashboard" name="Your School" initials="PR" color="#2563eb" />
           <HeroCard k="Collected this month" v="৳8,42,500" s="▲ 18% vs November" />
           <Tiles items={[["👥", "1,240 students"], ["✅", "95% present"], ["🧾", "42 dues"], ["👩‍🏫", "58 staff"]]} />
           <Rows items={[["💰 Payroll for Dec", "Ready", "#16a34a"], ["📢 Notice sent", "1,240"], ["📊 Exam results", "Published"]]} />
@@ -163,9 +169,9 @@ function PhoneScreen({ role }: { role: Role }) {
     case "teacher":
       return (
         <>
-          <Head small="Good morning" name="Ms. Farzana" initials="FZ" color="#ff5ca8" />
+          <Head small="Good morning" name="Ms. Farzana" initials="FZ" color="#38bdf8" />
           <HeroCard k="Next class · 10:30 AM" v="Math · 8B" s="Room 204 · 42 students" />
-          <Rows items={[["☑ Take attendance 8B", "Start →", "#7c5cff"], ["✎ Class test marks", "12 left"], ["📚 Assignment due Thu", "28/42"]]} />
+          <Rows items={[["☑ Take attendance 8B", "Start →", "#2563eb"], ["✎ Class test marks", "12 left"], ["📚 Assignment due Thu", "28/42"]]} />
           <Tiles items={[["🗓", "5 classes today"], ["📝", "3 to review"]]} />
         </>
       );
@@ -175,7 +181,7 @@ function PhoneScreen({ role }: { role: Role }) {
           <Head small="Parent app" name="Rafiq's guardian" initials="RA" color="#22c55e" />
           <HeroCard k="December tuition due" v="৳2,500" s="Due 10 Dec · tap to pay with bKash" />
           <Tiles items={[["✅", "Present today"], ["🏆", "GPA 4.83"]]} />
-          <Rows items={[["📢 School closed 26 Dec", "New", "#ff5ca8"], ["📄 Half-yearly report", "View"], ["👧 Switch to Nadia", "Class 3"]]} />
+          <Rows items={[["📢 School closed 26 Dec", "New", "#38bdf8"], ["📄 Half-yearly report", "View"], ["👧 Switch to Nadia", "Class 3"]]} />
         </>
       );
     case "student":

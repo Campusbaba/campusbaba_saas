@@ -38,11 +38,11 @@ export function Steps({ trialDays }: { trialDays: number }) {
         <div ref={ref} className="relative grid gap-10 md:grid-cols-4 md:gap-6">
           {/* horizontal track (desktop) */}
           <div className="absolute left-[12.5%] right-[12.5%] top-7 hidden h-[3px] rounded bg-line md:block">
-            <motion.div style={{ scaleX: progress }} className="h-full origin-left rounded bg-linear-to-r from-violet to-pink" />
+            <motion.div style={{ scaleX: progress }} className="h-full origin-left rounded bg-linear-to-r from-brand to-accent" />
           </div>
           {/* vertical track (mobile) */}
           <div className="absolute bottom-7 left-7 top-7 w-[3px] rounded bg-line md:hidden">
-            <motion.div style={{ scaleY: progress }} className="h-full w-full origin-top rounded bg-linear-to-b from-violet to-pink" />
+            <motion.div style={{ scaleY: progress }} className="h-full w-full origin-top rounded bg-linear-to-b from-brand to-accent" />
           </div>
 
           {steps.map((s, i) => (
@@ -51,7 +51,7 @@ export function Steps({ trialDays }: { trialDays: number }) {
                 animate={lit >= i ? { scale: 1.08 } : { scale: 1 }}
                 className={clsx(
                   "relative z-10 grid h-[58px] w-[58px] flex-none place-items-center rounded-full border-[3px] text-[22px] font-extrabold transition-colors duration-500 md:mx-auto md:mb-5",
-                  lit >= i ? "border-violet bg-linear-to-br from-violet to-pink text-white shadow-[0_10px_30px_-8px_rgb(124_92_255/0.7)]" : "border-line bg-white text-muted",
+                  lit >= i ? "border-brand bg-linear-to-br from-brand to-accent text-white shadow-[0_10px_30px_-8px_rgb(37_99_235/0.7)]" : "border-line bg-white text-muted",
                 )}
               >
                 {formatNum(i + 1, lang)}

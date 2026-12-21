@@ -50,7 +50,7 @@ export function Faq({ trialDays, perStudentFee }: { trialDays: number; perStuden
           <h2 className="mb-4 mt-4 text-[clamp(32px,4.2vw,52px)] font-extrabold">{t("Frequently asked.", "সাধারণ জিজ্ঞাসা।")}</h2>
           <p className="text-muted">
             {t("Can't find your answer? ", "উত্তর পাননি? ")}
-            <a href="#contact" className="font-bold text-violet hover:underline">
+            <a href="#contact" className="font-bold text-brand hover:underline">
               {t("Talk to us", "আমাদের সাথে কথা বলুন")}
             </a>
             .
@@ -64,12 +64,12 @@ export function Faq({ trialDays, perStudentFee }: { trialDays: number; perStuden
               <motion.div
                 key={i}
                 layout
-                className={clsx("overflow-hidden rounded-[18px] border bg-white transition-[border-color,box-shadow] duration-300", isOpen ? "border-violet/40 shadow-[0_10px_30px_-18px_rgb(124_92_255/0.5)]" : "border-line")}
+                className={clsx("overflow-hidden rounded-[18px] border bg-white transition-[border-color,box-shadow] duration-300", isOpen ? "border-brand/40 shadow-[0_10px_30px_-18px_rgb(37_99_235/0.5)]" : "border-line")}
               >
                 <button onClick={() => setOpen(isOpen ? -1 : i)} aria-expanded={isOpen} className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left text-[17px] font-bold">
                   {q}
                   <motion.span
-                    animate={{ rotate: isOpen ? 45 : 0, backgroundColor: isOpen ? "#7c5cff" : "#f3f0ff", color: isOpen ? "#fff" : "#7c5cff" }}
+                    animate={{ rotate: isOpen ? 45 : 0, backgroundColor: isOpen ? "#2563eb" : "#eff6ff", color: isOpen ? "#fff" : "#2563eb" }}
                     className="grid h-[30px] w-[30px] flex-none place-items-center rounded-full"
                   >
                     <Plus size={18} />

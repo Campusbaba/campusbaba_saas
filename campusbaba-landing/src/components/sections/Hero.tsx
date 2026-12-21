@@ -7,6 +7,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { Magnetic, staggerChild, staggerParent } from "@/components/ui/motion";
 import { formatNum, useLang } from "@/lib/i18n";
 import { APP_URL } from "@/lib/plans";
+import { BrandIcon } from "@/components/ui/Logo";
 
 const WORDS = {
   en: ["school", "college", "madrasa", "coaching center", "campus"],
@@ -45,17 +46,17 @@ export function Hero({ trialDays }: { trialDays: number }) {
     <section ref={ref} id="top" className="relative overflow-hidden pt-[72px]">
       {/* background */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <motion.div style={{ y: blobY }} className="absolute -right-24 -top-40 h-[520px] w-[520px] rounded-full bg-[#c9bbff] opacity-60 blur-[80px]" />
+        <motion.div style={{ y: blobY }} className="absolute -right-24 -top-40 h-[520px] w-[520px] rounded-full bg-[#bfdbfe] opacity-60 blur-[80px]" />
         <motion.div
           style={{ y: blobY }}
           animate={{ x: [0, 40, -30, 0], y: [0, -30, 30, 0] }}
           transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute right-[320px] top-[220px] h-[420px] w-[420px] rounded-full bg-[#ffc4e1] opacity-40 blur-[80px]"
+          className="absolute right-[320px] top-[220px] h-[420px] w-[420px] rounded-full bg-[#bae6fd] opacity-40 blur-[80px]"
         />
         <motion.div
           animate={{ x: [0, -30, 40, 0], y: [0, 40, -20, 0] }}
           transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -left-44 top-28 h-[380px] w-[380px] rounded-full bg-[#dbffa8] opacity-50 blur-[80px]"
+          className="absolute -left-44 top-28 h-[380px] w-[380px] rounded-full bg-[#c7d2fe] opacity-50 blur-[80px]"
         />
         <div className="grid-bg absolute inset-0 opacity-60" />
       </div>
@@ -66,13 +67,13 @@ export function Hero({ trialDays }: { trialDays: number }) {
           <motion.a
             variants={staggerChild}
             href="#features"
-            className="inline-flex items-center gap-2.5 rounded-full border border-line bg-white py-1.5 pl-3.5 pr-2 text-sm text-ink-2 shadow-[0_6px_20px_-10px_rgb(0_0_0/0.15)] transition hover:-translate-y-0.5 hover:border-violet"
+            className="inline-flex items-center gap-2.5 rounded-full border border-line bg-white py-1.5 pl-3.5 pr-2 text-sm text-ink-2 shadow-[0_6px_20px_-10px_rgb(0_0_0/0.15)] transition hover:-translate-y-0.5 hover:border-brand"
           >
             <span className="h-2 w-2 animate-ping-soft rounded-full bg-green-500" />
             <span>
-              <b className="text-violet">{t("New", "নতুন")}</b> · {t("Collect fees with bKash, Nagad & Rocket", "বিকাশ, নগদ ও রকেটে ফি আদায়")}
+              <b className="text-brand">{t("New", "নতুন")}</b> · {t("Collect fees with bKash, Nagad & Rocket", "বিকাশ, নগদ ও রকেটে ফি আদায়")}
             </span>
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-tint text-violet">
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-tint text-brand">
               <ArrowRight size={13} />
             </span>
           </motion.a>
@@ -113,7 +114,7 @@ export function Hero({ trialDays }: { trialDays: number }) {
               </a>
             </Magnetic>
             <a href="#features" className={buttonClass("outline", "lg")}>
-              <span className="grid h-[26px] w-[26px] place-items-center rounded-full bg-tint text-violet">
+              <span className="grid h-[26px] w-[26px] place-items-center rounded-full bg-tint text-brand">
                 <Play size={11} fill="currentColor" />
               </span>
               {t("See how it works", "কীভাবে কাজ করে দেখুন")}
@@ -123,7 +124,7 @@ export function Hero({ trialDays }: { trialDays: number }) {
           <motion.ul variants={staggerChild} className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-ink-2">
             {[t("No payment needed today", "আজ কোনো পেমেন্ট লাগবে না"), t("Pay with bKash or bank", "বিকাশ বা ব্যাংকে পেমেন্ট"), t("Bangla & English", "বাংলা ও ইংরেজি")].map((x) => (
               <li key={x} className="flex items-center gap-1.5">
-                <Check size={15} className="text-violet" strokeWidth={3} /> {x}
+                <Check size={15} className="text-brand" strokeWidth={3} /> {x}
               </li>
             ))}
           </motion.ul>
@@ -206,18 +207,25 @@ function DashboardMock() {
         style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
         className="overflow-hidden rounded-[22px] border border-line bg-white shadow-deep"
       >
-        <div className="flex items-center gap-1.5 border-b border-line bg-[#f7f6fc] px-3.5 py-3">
+        <div className="flex items-center gap-1.5 border-b border-line bg-[#f1f5f9] px-3.5 py-3">
           <span className="h-2.5 w-2.5 rounded-full bg-[#ff6b6b]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#ffc947]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#4ade80]" />
-          <div className="ml-3 flex-1 truncate rounded-lg border border-line bg-white px-2.5 py-1 text-[11.5px] text-muted">
-            yourschool.campusbaba.com/admin/dashboard
+          <div className="ml-3 flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-white px-2 py-1 text-[11.5px] text-muted">
+            <BrandIcon size={14} className="flex-none rounded-[4px]" />
+            <span className="truncate">yourschool.campusbaba.com/admin/dashboard</span>
           </div>
         </div>
         <div className="grid min-h-[380px] sm:grid-cols-[132px_1fr]">
           <aside className="hidden flex-col gap-0.5 border-r border-line p-2.5 sm:flex">
+            <div className="mb-2 flex items-center gap-2 px-1.5 pt-0.5 text-[13px] font-extrabold tracking-tight">
+              <BrandIcon size={24} className="rounded-md" />
+              <span>
+                campus<span className="text-brand">baba</span>
+              </span>
+            </div>
             {nav.map(([Icon, label], i) => (
-              <div key={label} className={`flex items-center gap-2 rounded-[10px] px-2.5 py-2 text-[12.5px] font-semibold ${i === 0 ? "bg-tint text-violet" : "text-muted"}`}>
+              <div key={label} className={`flex items-center gap-2 rounded-[10px] px-2.5 py-2 text-[12.5px] font-semibold ${i === 0 ? "bg-tint text-brand" : "text-muted"}`}>
                 <Icon size={14} /> {label}
               </div>
             ))}
@@ -231,11 +239,11 @@ function DashboardMock() {
                   <em className="text-[11px] font-semibold not-italic text-muted">/1,240</em>
                 </strong>
                 <div className="h-[5px] overflow-hidden rounded bg-tint">
-                  <motion.div animate={{ width: `${(present / 1240) * 100}%` }} className="h-full rounded bg-linear-to-r from-violet to-pink" />
+                  <motion.div animate={{ width: `${(present / 1240) * 100}%` }} className="h-full rounded bg-linear-to-r from-brand to-accent" />
                 </div>
               </Kpi>
               <Kpi label="Fees collected (Dec)">
-                <motion.strong key={fees} initial={{ color: "#16a34a" }} animate={{ color: "#0e0b24" }} transition={{ duration: 1.2 }} className="text-[17px] font-extrabold tabular-nums">
+                <motion.strong key={fees} initial={{ color: "#16a34a" }} animate={{ color: "#0f172a" }} transition={{ duration: 1.2 }} className="text-[17px] font-extrabold tabular-nums">
                   ৳{formatNum(fees, lang)}
                 </motion.strong>
                 <span className="text-[10.5px] font-bold text-green-600">▲ 18%</span>
@@ -250,14 +258,14 @@ function DashboardMock() {
                 <span>Fee collection</span>
                 <div className="flex gap-1 text-[10px]">
                   <span className="rounded-full bg-ink px-2 py-0.5 text-white">Week</span>
-                  <span className="rounded-full bg-[#f5f4fa] px-2 py-0.5 text-muted">Month</span>
+                  <span className="rounded-full bg-[#f1f5f9] px-2 py-0.5 text-muted">Month</span>
                 </div>
               </div>
               <svg viewBox="0 0 300 110" preserveAspectRatio="none" className="h-[100px] w-full">
                 <defs>
                   <linearGradient id="hero-g" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" stopColor="#7c5cff" stopOpacity=".45" />
-                    <stop offset="100%" stopColor="#7c5cff" stopOpacity="0" />
+                    <stop offset="0%" stopColor="#2563eb" stopOpacity=".45" />
+                    <stop offset="100%" stopColor="#2563eb" stopOpacity="0" />
                   </linearGradient>
                 </defs>
                 <motion.path
@@ -273,7 +281,7 @@ function DashboardMock() {
                   transition={{ delay: 0.7, duration: 2, ease: [0.22, 1, 0.36, 1] }}
                   d="M0,90 C30,80 45,60 75,64 S120,40 150,46 S200,20 225,28 S270,10 300,14"
                   fill="none"
-                  stroke="#7c5cff"
+                  stroke="#2563eb"
                   strokeWidth="3"
                   strokeLinecap="round"
                 />
@@ -285,7 +293,7 @@ function DashboardMock() {
                 ["NS", "Nusrat Sultana · Class 6", "#4dd0e1", true],
                 ["TH", "Tanvir Hasan · Class 10", "#aed581", false],
               ].map(([i, n, c, ok]) => (
-                <div key={i as string} className="flex items-center gap-2.5 rounded-[10px] bg-[#faf9fe] px-2 py-1.5 text-xs font-semibold">
+                <div key={i as string} className="flex items-center gap-2.5 rounded-[10px] bg-[#f8fafc] px-2 py-1.5 text-xs font-semibold">
                   <Avatar initials={i as string} color={c as string} />
                   <span className="truncate">{n}</span>
                   <b className={`ml-auto rounded-full px-2 py-0.5 text-[10.5px] ${ok ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>{ok ? "Paid" : "Due"}</b>
@@ -344,7 +352,7 @@ function DashboardMock() {
         <svg viewBox="0 0 36 36" className="h-11 w-11 -rotate-90">
           <circle cx="18" cy="18" r="15" fill="none" stroke="#ffffff22" strokeWidth="4" />
           <motion.circle
-            cx="18" cy="18" r="15" fill="none" stroke="#b8f34a" strokeWidth="4" strokeLinecap="round"
+            cx="18" cy="18" r="15" fill="none" stroke="#facc15" strokeWidth="4" strokeLinecap="round"
             initial={{ pathLength: 0 }}
             animate={{ pathLength: ring }}
             transition={{ duration: 1.8, ease: [0.22, 1, 0.36, 1] }}
@@ -352,7 +360,7 @@ function DashboardMock() {
         </svg>
         <div>
           <b className="block text-lg leading-none">96%</b>
-          <small className="text-[11.5px] text-[#b6b1d6]">Results published</small>
+          <small className="text-[11.5px] text-[#94a3b8]">Results published</small>
         </div>
       </motion.div>
     </div>

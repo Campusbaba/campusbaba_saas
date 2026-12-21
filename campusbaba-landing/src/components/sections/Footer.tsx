@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/
 import { useState } from "react";
 import { ArrowUp, MessageCircle } from "lucide-react";
 import { useLenis } from "lenis/react";
-import { Logo } from "@/components/ui/Logo";
+import { BrandIcon, Logo } from "@/components/ui/Logo";
 import { useLang } from "@/lib/i18n";
 import { APP_URL } from "@/lib/plans";
 
@@ -16,17 +16,17 @@ export function Footer() {
     [t("Who it's for", "কাদের জন্য"), [[t("Schools", "স্কুল"), "#institutions"], [t("Colleges", "কলেজ"), "#institutions"], [t("Madrasas", "মাদ্রাসা"), "#institutions"], [t("Coaching centers", "কোচিং সেন্টার"), "#institutions"]]],
   ];
   return (
-    <footer className="relative mt-10 overflow-hidden bg-ink pb-8 pt-20 text-[#c8c3e8]">
+    <footer className="relative mt-10 overflow-hidden bg-ink pb-8 pt-20 text-[#cbd5e1]">
       <div className="container-x grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
         <div>
-          <Logo light />
-          <p className="mt-4 max-w-xs">{t("The all-in-one platform for schools, colleges, madrasas and coaching centers in Bangladesh.", "বাংলাদেশের স্কুল, কলেজ, মাদ্রাসা ও কোচিং সেন্টারের জন্য অল-ইন-ওয়ান প্ল্যাটফর্ম।")}</p>
+          <Logo light height={46} />
+          <p className="mt-5 max-w-xs">{t("The all-in-one platform for schools, colleges, madrasas and coaching centers in Bangladesh.", "বাংলাদেশের স্কুল, কলেজ, মাদ্রাসা ও কোচিং সেন্টারের জন্য অল-ইন-ওয়ান প্ল্যাটফর্ম।")}</p>
         </div>
         {cols.map(([h, links]) => (
           <div key={h}>
             <h5 className="mb-3.5 font-bold text-white">{h}</h5>
             {links.map(([label, href]) => (
-              <a key={label} href={href} className="block py-1 transition-all hover:translate-x-1 hover:text-lime">
+              <a key={label} href={href} className="block py-1 transition-all hover:translate-x-1 hover:text-sun">
                 {label}
               </a>
             ))}
@@ -39,12 +39,15 @@ export function Footer() {
         viewport={{ once: true }}
         transition={{ duration: 1.2 }}
         aria-hidden
-        className="container-x mt-16 select-none text-center text-[clamp(64px,15vw,210px)] font-extrabold leading-none tracking-[-0.05em] text-white/[0.04]"
+        className="container-x mt-16 flex select-none items-center justify-center gap-[2vw] text-[clamp(56px,13vw,190px)] font-extrabold leading-none tracking-[-0.05em] text-white/[0.05]"
       >
-        CampusBaba
+        <BrandIcon size={180} className="h-[0.9em] w-auto opacity-[0.08] grayscale" />
+        campusbaba
       </motion.div>
-      <div className="container-x mt-6 flex flex-wrap justify-between gap-2.5 border-t border-white/10 pt-6 text-sm">
-        <span>© {new Date().getFullYear()} CampusBaba</span>
+      <div className="container-x mt-6 flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 pt-6 text-sm">
+        <span className="flex items-center gap-2.5">
+          <BrandIcon size={22} className="rounded-md" /> © {new Date().getFullYear()} campusbaba
+        </span>
         <span>{t("Made with ❤ in Bangladesh", "ভালোবাসায় তৈরি, বাংলাদেশে")}</span>
       </div>
     </footer>
@@ -69,7 +72,7 @@ export function FloatingActions() {
             whileHover={{ y: -3 }}
             onClick={() => (lenis ? lenis.scrollTo(0, { duration: 1.6 }) : window.scrollTo({ top: 0, behavior: "smooth" }))}
             aria-label={t("Back to top", "উপরে যান")}
-            className="mr-2 grid h-11 w-11 place-items-center rounded-full border border-line bg-white shadow-soft transition-colors hover:bg-violet hover:text-white"
+            className="mr-2 grid h-11 w-11 place-items-center rounded-full border border-line bg-white shadow-soft transition-colors hover:bg-brand hover:text-white"
           >
             <ArrowUp size={18} />
           </motion.button>

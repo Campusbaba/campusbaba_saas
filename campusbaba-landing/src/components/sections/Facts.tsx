@@ -24,7 +24,7 @@ export function Facts({ perStudentFee, trialDays, planCount }: { perStudentFee: 
       >
         {facts.map((f) => (
           <motion.div key={f.label} variants={staggerChild} className="rounded-3xl p-4 text-center md:p-6">
-            <strong className="block bg-linear-to-b from-ink from-30% to-[#6d68a0] bg-clip-text text-[clamp(38px,4vw,54px)] font-extrabold tracking-[-0.04em] text-transparent">
+            <strong className="block bg-linear-to-b from-ink from-30% to-[#475569] bg-clip-text text-[clamp(38px,4vw,54px)] font-extrabold tracking-[-0.04em] text-transparent">
               {f.prefix}
               <AnimatedNumber value={f.value} duration={1.8} />
               {f.suffix}

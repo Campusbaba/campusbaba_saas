@@ -1,18 +1,58 @@
+/* eslint-disable @next/next/no-img-element -- static SVG brand files, no optimisation needed */
 import clsx from "clsx";
 
-export function Logo({ light, className }: { light?: boolean; className?: string }) {
+/**
+ * Brand assets live in /public/brand. The full logos are drawn on a 1016×280 canvas
+ * with the artwork at x 40–971, y 40–240, so we crop that padding with a wrapper.
+ */
+const CONTENT = { x: 40, y: 40, w: 931, h: 200, canvasH: 280 };
+
+export function BrandLogo({
+  height = 40,
+  variant = "default",
+  className,
+}: {
+  height?: number;
+  variant?: "default" | "white";
+  className?: string;
+}) {
+  const scale = height / CONTENT.h;
   return (
-    <a href="#top" aria-label="CampusBaba home" className={clsx("inline-flex items-center gap-2.5 text-[21px] font-semibold tracking-tight", light && "text-white", className)}>
-      <span className="grid h-[38px] w-[38px] place-items-center rounded-xl bg-linear-to-br from-violet to-pink text-white shadow-[0_8px_20px_-6px_rgb(124_92_255/0.7)]">
-        <svg viewBox="0 0 32 32" fill="none" className="w-6">
-          <path d="M16 4 3 11l13 7 13-7-13-7Z" fill="currentColor" />
-          <path d="M8 14.5v6.2c0 1.6 3.6 4.3 8 4.3s8-2.7 8-4.3v-6.2l-8 4.3-8-4.3Z" fill="currentColor" opacity=".55" />
-          <path d="M28 11v8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      </span>
-      <span>
-        Campus<b className={clsx("font-extrabold", light ? "text-lime" : "text-violet")}>Baba</b>
-      </span>
+    <span className={clsx("relative block overflow-hidden", className)} style={{ height, width: CONTENT.w * scale }}>
+      <img
+        src={variant === "white" ? "/brand/campusbaba-logo-white.svg" : "/brand/campusbaba-logo.svg"}
+        alt="campusbaba — Coaching Management Platform"
+        draggable={false}
+        className="absolute max-w-none select-none"
+        style={{ height: CONTENT.canvasH * scale, left: -CONTENT.x * scale, top: -CONTENT.y * scale }}
+      />
+    </span>
+  );
+}
+
+/** The doyel app icon on its own. `light` uses the pale-blue tile. */
+export function BrandIcon({ size = 40, light, className, alt = "" }: { size?: number; light?: boolean; className?: string; alt?: string }) {
+  return (
+    <img
+      src={light ? "/brand/campusbaba-icon-light.svg" : "/brand/campusbaba-icon.svg"}
+      width={size}
+      height={size}
+      alt={alt}
+      aria-hidden={alt ? undefined : true}
+      draggable={false}
+      className={clsx("select-none", className)}
+    />
+  );
+}
+
+export function Logo({ light, className, height = 40 }: { light?: boolean; className?: string; height?: number }) {
+  return (
+    <a
+      href="#top"
+      aria-label="campusbaba home"
+      className={clsx("group inline-flex items-center transition-transform duration-500 ease-out-expo hover:scale-[1.03]", className)}
+    >
+      <BrandLogo height={height} variant={light ? "white" : "default"} />
     </a>
   );
 }

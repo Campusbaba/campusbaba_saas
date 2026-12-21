@@ -24,6 +24,18 @@ Plans and trial length come from the API. If it can't be reached, the page uses 
 `campusBaba_api/src/application/services/PlatformSaasService.ts`. Keep the two in sync.
 Pricing maths matches `BillingService.quote()`: a flat price, or the per-student fee × students.
 
+## Brand assets
+
+Everything lives in `public/brand/`. Where it's used:
+
+- `campusbaba-logo.svg` / `campusbaba-logo-white.svg` — navbar and footer (`BrandLogo` in `src/components/ui/Logo.tsx`; it crops the 40px padding built into the files)
+- `campusbaba-icon.svg` — dashboard and phone mockups, contact section, footer (`BrandIcon`)
+- `favicon.ico`, `campusbaba-icon.svg`, `apple-touch-icon.png` — copied to `src/app/` as `favicon.ico`, `icon.svg`, `apple-icon.png` (Next picks them up automatically). Re-copy them if the files change.
+- `campusbaba-icon-192.png` / `-512.png` — web app manifest (`src/app/manifest.ts`)
+- `campusbaba-logo-white.png` — social share image (`src/app/opengraph-image.tsx`)
+
+Brand colours are defined once in `src/app/globals.css` (`--color-brand`, `--color-brand-deep`, `--color-accent`, `--color-sun`, `--color-ink`).
+
 ## Structure
 
 - `src/app/page.tsx` — loads plans, composes the sections

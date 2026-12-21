@@ -64,7 +64,7 @@ export function BuiltForBD() {
 function Card({ icon, title, desc, children }: { icon: React.ReactNode; title: string; desc: string; children?: React.ReactNode }) {
   return (
     <SpotlightCard className="h-full rounded-[26px] border border-line bg-white p-7 transition-shadow hover:shadow-soft md:p-8">
-      <motion.div whileHover={{ rotate: [0, -12, 10, 0], scale: 1.08 }} transition={{ duration: 0.5 }} className="mb-[18px] grid h-14 w-14 place-items-center rounded-2xl bg-tint text-violet">
+      <motion.div whileHover={{ rotate: [0, -12, 10, 0], scale: 1.08 }} transition={{ duration: 0.5 }} className="mb-[18px] grid h-14 w-14 place-items-center rounded-2xl bg-tint text-brand">
         {icon}
       </motion.div>
       <h3 className="mb-2 text-[21px] font-extrabold">{title}</h3>
@@ -93,7 +93,7 @@ function ImportDemo() {
         </span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-tint">
-        <div className="h-full rounded-full bg-linear-to-r from-violet to-lime" style={{ width: `${p * 100}%` }} />
+        <div className="h-full rounded-full bg-linear-to-r from-brand to-sun" style={{ width: `${p * 100}%` }} />
       </div>
     </div>
   );

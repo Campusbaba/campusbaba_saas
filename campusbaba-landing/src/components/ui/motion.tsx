@@ -143,7 +143,7 @@ export function ScrollProgress() {
   return (
     <motion.div
       style={{ scaleX }}
-      className="fixed inset-x-0 top-0 z-[100] h-[3px] origin-left bg-linear-to-r from-violet via-pink to-lime"
+      className="fixed inset-x-0 top-0 z-[100] h-[3px] origin-left bg-linear-to-r from-brand via-accent to-sun"
     />
   );
 }
@@ -165,7 +165,7 @@ export function CursorGlow() {
     <motion.div
       aria-hidden
       style={{ x, y }}
-      className="pointer-events-none fixed left-0 top-0 z-0 hidden h-[500px] w-[500px] rounded-full bg-[radial-gradient(circle,rgb(124_92_255/0.12),transparent_60%)] md:block"
+      className="pointer-events-none fixed left-0 top-0 z-0 hidden h-[500px] w-[500px] rounded-full bg-[radial-gradient(circle,rgb(37_99_235/0.12),transparent_60%)] md:block"
     />
   );
 }
@@ -176,7 +176,7 @@ export function Eyebrow({ children, light }: { children: React.ReactNode; light?
     <span
       className={clsx(
         "inline-flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.12em] before:h-0.5 before:w-[18px] before:rounded before:bg-current",
-        light ? "text-lime" : "text-violet",
+        light ? "text-sun" : "text-brand",
       )}
     >
       {children}

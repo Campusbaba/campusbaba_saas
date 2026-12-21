@@ -52,15 +52,20 @@ export function Navbar() {
       )}
     >
       <div className="container-x flex h-[72px] items-center gap-4 lg:gap-7">
-        <Logo />
+        <span className="sm:hidden">
+          <Logo height={32} />
+        </span>
+        <span className="hidden sm:block">
+          <Logo height={42} />
+        </span>
 
         <nav className="ml-3 hidden gap-1 lg:flex">
           {links.map((l) => (
-            <a key={l.href} href={l.href} className="relative rounded-full px-3.5 py-2 text-[15px] font-semibold text-ink-2 transition-colors hover:text-violet">
+            <a key={l.href} href={l.href} className="relative rounded-full px-3.5 py-2 text-[15px] font-semibold text-ink-2 transition-colors hover:text-brand">
               {active === l.href && (
                 <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-tint" transition={{ type: "spring", stiffness: 400, damping: 32 }} />
               )}
-              <span className={clsx("relative", active === l.href && "text-violet")}>{l.label}</span>
+              <span className={clsx("relative", active === l.href && "text-brand")}>{l.label}</span>
             </a>
           ))}
         </nav>
@@ -71,21 +76,24 @@ export function Navbar() {
               <button
                 key={l}
                 onClick={() => setLang(l)}
-                className={clsx("relative rounded-full px-3 py-1 text-[13px] font-bold transition-colors", lang === l ? "text-violet" : "text-muted")}
+                className={clsx("relative rounded-full px-3 py-1 text-[13px] font-bold transition-colors", lang === l ? "text-brand" : "text-muted")}
               >
                 {lang === l && <motion.span layoutId="lang-pill" className="absolute inset-0 rounded-full bg-white shadow-sm" />}
                 <span className="relative">{l === "en" ? "EN" : "বাং"}</span>
               </button>
             ))}
           </div>
-          <a href={`${APP_URL}/login`} className={buttonClass("ghost", "md", "hidden md:inline-flex")}>
-            {t("Sign in", "লগইন")}
-          </a>
-          <Magnetic className="hidden md:inline-block">
-            <a href={`${APP_URL}/onboarding`} className={buttonClass("primary")}>
-              {t("Start free", "ফ্রি শুরু করুন")}
+          {/* wrapper owns the responsive display, so it can't clash with the buttons' own inline-flex */}
+          <div className="hidden items-center gap-2.5 md:flex">
+            <a href={`${APP_URL}/login`} className={buttonClass("ghost")}>
+              {t("Sign in", "লগইন")}
             </a>
-          </Magnetic>
+            <Magnetic>
+              <a href={`${APP_URL}/onboarding`} className={buttonClass("primary")}>
+                {t("Start free", "ফ্রি শুরু করুন")}
+              </a>
+            </Magnetic>
+          </div>
           <button
             aria-label="Menu"
             aria-expanded={open}

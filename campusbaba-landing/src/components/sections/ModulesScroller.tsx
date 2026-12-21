@@ -36,12 +36,12 @@ export function ModulesScroller() {
   const barScale = useTransform(smooth, [0, 1], [0.04, 1]);
 
   const modules = [
-    { icon: Users, c: "#7c5cff", title: t("Students & Guardians", "শিক্ষার্থী ও অভিভাবক"), desc: t("Profiles, documents, siblings and guardian logins.", "প্রোফাইল, ডকুমেন্ট, ভাইবোন ও অভিভাবক লগইন।") },
+    { icon: Users, c: "#2563eb", title: t("Students & Guardians", "শিক্ষার্থী ও অভিভাবক"), desc: t("Profiles, documents, siblings and guardian logins.", "প্রোফাইল, ডকুমেন্ট, ভাইবোন ও অভিভাবক লগইন।") },
     { icon: ClipboardCheck, c: "#22c55e", title: t("Attendance", "হাজিরা"), desc: t("Students and staff, with absence SMS.", "শিক্ষার্থী ও স্টাফ, অনুপস্থিতির SMS সহ।") },
     { icon: Wallet, c: "#e2136e", title: t("Fees & MFS payments", "ফি ও MFS পেমেন্ট"), desc: t("Invoices, waivers, bKash, Nagad and Rocket.", "ইনভয়েস, মওকুফ, বিকাশ, নগদ ও রকেট।") },
     { icon: GraduationCap, c: "#f59e0b", title: t("Exams & Results", "পরীক্ষা ও ফলাফল"), desc: t("Marks, GPA, merit lists and report cards.", "নম্বর, GPA, মেধাতালিকা ও রিপোর্ট কার্ড।") },
     { icon: CalendarDays, c: "#06b6d4", title: t("Routines", "রুটিন"), desc: t("Class and exam routines without clashes.", "সংঘাতমুক্ত ক্লাস ও পরীক্ষার রুটিন।") },
-    { icon: MessageSquare, c: "#ff5ca8", title: t("SMS & Notices", "SMS ও নোটিশ"), desc: t("Bulk Bangla SMS and a notice board.", "বাংলায় বাল্ক SMS ও নোটিশ বোর্ড।") },
+    { icon: MessageSquare, c: "#38bdf8", title: t("SMS & Notices", "SMS ও নোটিশ"), desc: t("Bulk Bangla SMS and a notice board.", "বাংলায় বাল্ক SMS ও নোটিশ বোর্ড।") },
     { icon: Layers, c: "#8b5cf6", title: t("Coaching batches", "কোচিং ব্যাচ"), desc: t("Batches, courses and course-based fees.", "ব্যাচ, কোর্স ও কোর্সভিত্তিক ফি।") },
     { icon: Landmark, c: "#0ea5e9", title: t("HR & Payroll", "এইচআর ও বেতন"), desc: t("Staff records, leave and monthly salary.", "স্টাফ রেকর্ড, ছুটি ও মাসিক বেতন।") },
     { icon: Receipt, c: "#ef4444", title: t("Expenses", "খরচ"), desc: t("Track spending next to fee income.", "ফি আয়ের পাশে খরচের হিসাব।") },
@@ -65,7 +65,7 @@ export function ModulesScroller() {
           </div>
           <div className="hidden w-56 md:block">
             <div className="h-1.5 overflow-hidden rounded-full bg-line">
-              <motion.div style={{ scaleX: barScale }} className="h-full origin-left rounded-full bg-linear-to-r from-violet to-pink" />
+              <motion.div style={{ scaleX: barScale }} className="h-full origin-left rounded-full bg-linear-to-r from-brand to-accent" />
             </div>
             <p className="mt-2 text-right text-sm font-semibold text-muted">{t("Keep scrolling →", "স্ক্রল করুন →")}</p>
           </div>
@@ -81,7 +81,7 @@ export function ModulesScroller() {
               key={m.title}
               whileHover={{ y: -10, rotate: i % 2 ? 1 : -1 }}
               transition={{ type: "spring", stiffness: 300, damping: 20 }}
-              className="relative flex h-[300px] w-[270px] flex-none snap-start flex-col overflow-hidden rounded-[28px] border border-line bg-white p-7 shadow-[0_20px_50px_-30px_rgb(46_26_140/0.35)]"
+              className="relative flex h-[300px] w-[270px] flex-none snap-start flex-col overflow-hidden rounded-[28px] border border-line bg-white p-7 shadow-[0_20px_50px_-30px_rgb(30_58_138/0.35)]"
             >
               <div aria-hidden className="absolute -right-10 -top-10 h-36 w-36 rounded-full opacity-15 blur-2xl" style={{ background: m.c }} />
               <span className="grid h-14 w-14 place-items-center rounded-2xl text-white" style={{ background: m.c }}>

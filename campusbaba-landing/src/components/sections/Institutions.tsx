@@ -107,19 +107,19 @@ export function Institutions({ plans }: { plans: Plan[] }) {
                 <ul className="mt-7 grid gap-3 sm:grid-cols-2">
                   {d.points.map((p, i) => (
                     <motion.li key={p} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.06 }} className="flex items-start gap-3 rounded-2xl bg-tint/70 p-4 font-semibold">
-                      <Check size={18} className="mt-0.5 flex-none text-violet" strokeWidth={3} />
+                      <Check size={18} className="mt-0.5 flex-none text-brand" strokeWidth={3} />
                       {p}
                     </motion.li>
                   ))}
                 </ul>
                 {plan && (
-                  <a href="#pricing" className="group mt-8 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-violet/40 bg-violet/5 p-4 transition-colors hover:bg-violet/10">
+                  <a href="#pricing" className="group mt-8 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-brand/40 bg-brand/5 p-4 transition-colors hover:bg-brand/10">
                     <span className="text-sm font-semibold text-muted">{t("Recommended plan", "প্রস্তাবিত প্ল্যান")}</span>
                     <b className="text-ink">{lang === "bn" && plan.nameBn ? plan.nameBn : plan.name}</b>
-                    <span className="rounded-full bg-lime px-2.5 py-1 text-xs font-extrabold">
+                    <span className="rounded-full bg-sun px-2.5 py-1 text-xs font-extrabold">
                       {isPerStudent(plan) ? `৳${formatNum(plan.perStudentFeeBdt, lang)} / ${t("student", "শিক্ষার্থী")}` : `৳${formatNum(plan.priceBdt, lang)} / ${t("month", "মাস")}`}
                     </span>
-                    <ArrowRight size={16} className="ml-auto text-violet transition-transform group-hover:translate-x-1" />
+                    <ArrowRight size={16} className="ml-auto text-brand transition-transform group-hover:translate-x-1" />
                   </a>
                 )}
               </motion.div>

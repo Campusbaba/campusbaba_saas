@@ -55,7 +55,7 @@ export function Pricing({ plans, trialDays, live }: { plans: Plan[]; trialDays: 
         />
 
         {/* -------- controls -------- */}
-        <Reveal className="mx-auto mb-10 max-w-4xl rounded-[28px] border border-line bg-white p-5 shadow-[0_10px_40px_-25px_rgb(46_26_140/0.35)] md:p-7">
+        <Reveal className="mx-auto mb-10 max-w-4xl rounded-[28px] border border-line bg-white p-5 shadow-[0_10px_40px_-25px_rgb(30_58_138/0.35)] md:p-7">
           <div className="grid gap-6 md:grid-cols-2">
             <div>
               <Label>{t("How do you want to pay?", "কীভাবে পেমেন্ট করতে চান?")}</Label>
@@ -83,7 +83,7 @@ export function Pricing({ plans, trialDays, live }: { plans: Plan[]; trialDays: 
           <div className="mt-6">
             <div className="mb-3 flex items-baseline justify-between">
               <Label className="mb-0">{t("How many students do you have?", "আপনার শিক্ষার্থী কতজন?")}</Label>
-              <motion.b key={students} initial={{ scale: 1.25, color: "#ff5ca8" }} animate={{ scale: 1, color: "#7c5cff" }} className="text-2xl font-extrabold tabular-nums">
+              <motion.b key={students} initial={{ scale: 1.25, color: "#38bdf8" }} animate={{ scale: 1, color: "#2563eb" }} className="text-2xl font-extrabold tabular-nums">
                 {formatNum(students, lang)}
               </motion.b>
             </div>
@@ -106,17 +106,17 @@ export function Pricing({ plans, trialDays, live }: { plans: Plan[]; trialDays: 
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-linear-to-r from-violet/10 via-pink/10 to-lime/15 px-4 py-3 text-[15px]"
+                className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-linear-to-r from-brand/10 via-accent/10 to-sun/15 px-4 py-3 text-[15px]"
               >
-                <Sparkles size={18} className="text-violet" />
+                <Sparkles size={18} className="text-brand" />
                 <span>
                   {t("Best value for", "সবচেয়ে সাশ্রয়ী,")} {formatNum(students, lang)} {t("students:", "শিক্ষার্থীর জন্য:")}{" "}
                   <b>{lang === "bn" && best.nameBn ? best.nameBn : best.name}</b>{" "}
-                  {t("at", "")} <b className="text-violet">৳{formatNum(monthlyCost(best, students), lang)}</b>
+                  {t("at", "")} <b className="text-brand">৳{formatNum(monthlyCost(best, students), lang)}</b>
                   {t("/month", "/মাস")}
                 </span>
                 {bestIsOtherMode && (
-                  <button onClick={() => setMode(isPerStudent(best) ? "per_student" : "fixed")} className="ml-auto rounded-full bg-ink px-3.5 py-1.5 text-[13px] font-bold text-white transition hover:bg-violet">
+                  <button onClick={() => setMode(isPerStudent(best) ? "per_student" : "fixed")} className="ml-auto rounded-full bg-ink px-3.5 py-1.5 text-[13px] font-bold text-white transition hover:bg-brand">
                     {t("Show me", "দেখান")} →
                   </button>
                 )}
@@ -206,7 +206,7 @@ function Segmented({
             value === v ? "text-white" : "text-muted hover:text-ink",
           )}
         >
-          {value === v && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-violet shadow-[0_6px_16px_-6px_rgb(124_92_255/0.8)]" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+          {value === v && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-brand shadow-[0_6px_16px_-6px_rgb(37_99_235/0.8)]" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
           <span className="relative">{label}</span>
         </button>
       ))}
@@ -273,7 +273,7 @@ function PlanCard({
             initial={{ opacity: 0, y: 8, scale: 0.8 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
-            className="absolute -top-3.5 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-lime px-3.5 py-1.5 text-[12.5px] font-extrabold text-ink"
+            className="absolute -top-3.5 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-sun px-3.5 py-1.5 text-[12.5px] font-extrabold text-ink"
           >
             <Zap size={13} fill="currentColor" /> {t("Best for you", "আপনার জন্য সেরা")}
           </motion.span>
@@ -291,7 +291,7 @@ function PlanCard({
         </small>
       </div>
 
-      <div className={clsx("min-h-[44px] text-[13px] font-semibold", dark ? "text-lime" : "text-green-700")}>
+      <div className={clsx("min-h-[44px] text-[13px] font-semibold", dark ? "text-sun" : "text-green-700")}>
         {fits ? (
           <>
             {isPerStudent(plan) && (
@@ -315,7 +315,7 @@ function PlanCard({
 
       <a
         href={`${APP_URL}/onboarding?plan=${plan.code}`}
-        className={buttonClass(dark ? "lime" : "outline", "md", clsx("mt-4 w-full", !fits && "pointer-events-none"))}
+        className={buttonClass(dark ? "sun" : "outline", "md", clsx("mt-4 w-full", !fits && "pointer-events-none"))}
         aria-disabled={!fits}
       >
         {t("Start free trial", "ফ্রি ট্রায়াল শুরু")}
@@ -331,13 +331,13 @@ function PlanCard({
       </ul>
       <ul className="mt-5 grid gap-2 text-[14px] font-medium">
         <li className="flex items-center gap-2.5">
-          <Check size={16} strokeWidth={3} className={dark ? "text-lime" : "text-violet"} /> {t("Free parent app", "ফ্রি অভিভাবক অ্যাপ")}
+          <Check size={16} strokeWidth={3} className={dark ? "text-sun" : "text-brand"} /> {t("Free parent app", "ফ্রি অভিভাবক অ্যাপ")}
         </li>
         {features.map(([flag, label]) => {
           const on = plan.featureFlags?.[flag];
           return (
             <li key={flag} className={clsx("flex items-center gap-2.5", !on && (dark ? "text-white/35" : "text-muted/60"))}>
-              {on ? <Check size={16} strokeWidth={3} className={dark ? "text-lime" : "text-violet"} /> : <Minus size={16} />}
+              {on ? <Check size={16} strokeWidth={3} className={dark ? "text-sun" : "text-brand"} /> : <Minus size={16} />}
               {label}
             </li>
           );
