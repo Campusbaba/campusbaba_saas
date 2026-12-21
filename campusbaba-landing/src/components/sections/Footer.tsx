@@ -48,7 +48,7 @@ export function Footer() {
         <span className="flex items-center gap-2.5">
           <BrandIcon size={22} className="rounded-md" /> © {new Date().getFullYear()} campusbaba
         </span>
-        <span>{t("Made with ❤ in Bangladesh", "ভালোবাসায় তৈরি, বাংলাদেশে")}</span>
+        <span>{t("Made by Corpusian", "Made by Corpusian")}</span>
       </div>
     </footer>
   );
