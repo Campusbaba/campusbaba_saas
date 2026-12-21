@@ -22,12 +22,15 @@ import {
   deleteTenantAdmin,
 } from "./orgAdminHelper";
 
-const platformCookieOptions = () => ({
-  httpOnly: true,
-  secure: config.app.nodeEnv === "production",
-  sameSite: "lax" as const,
-  path: "/",
-});
+const platformCookieOptions = () => {
+  const isProd = config.app.nodeEnv === "production";
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: (isProd ? "none" : "lax") as "none" | "lax",
+    path: "/",
+  };
+};
 
 /** Sets the host-only httpOnly session cookie. The token is never returned in the body. */
 export function setPlatformSessionCookie(res: Response, token: string, restricted?: string) {

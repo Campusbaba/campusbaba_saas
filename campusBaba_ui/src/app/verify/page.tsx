@@ -2,8 +2,9 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { DEFAULT_API_URL } from "@/lib/tenantHost";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL;
 
 function Result() {
   const token = useSearchParams().get("code") || "";

@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Turnstile } from "@/components/reusable/Turnstile";
+import { DEFAULT_API_URL, extractTenantSubdomain } from "@/lib/tenantHost";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL;
 
 /** Institution slug from ?school= or the subdomain (school.campusbaba.com). */
 function useSlug() {
@@ -16,8 +17,8 @@ function useSlug() {
   const [slug, setSlug] = useState(params.get("school") || "");
   useEffect(() => {
     if (slug) return;
-    const parts = window.location.hostname.split(".");
-    if (parts.length >= 3 && parts[0] !== "www") setSlug(parts[0]);
+    const sub = extractTenantSubdomain(window.location.hostname);
+    if (sub) setSlug(sub);
   }, [slug]);
   return slug;
 }

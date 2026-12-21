@@ -1,11 +1,12 @@
 import axios from "axios";
 import { getSession } from "next-auth/react";
+import { DEFAULT_API_URL, extractTenantSubdomain } from "./tenantHost";
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1",
+  baseURL: process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL,
   headers: { "Content-Type": "application/json" },
   withCredentials: true,
-  timeout: 10000,
+  timeout: 30000,
 });
 
 // Request interceptor – attach token from NextAuth session
@@ -36,10 +37,7 @@ api.interceptors.request.use(
         localStorage.getItem("campusbaba_tenant_id")?.trim().toLowerCase() ||
         "";
       if (!tenantId) {
-        const hostParts = window.location.hostname.split(".");
-        if (hostParts.length >= 3 && hostParts[0] !== "www") {
-          tenantId = hostParts[0];
-        }
+        tenantId = extractTenantSubdomain(window.location.hostname);
       }
       if (!tenantId) {
         tenantId = process.env.NEXT_PUBLIC_TENANT_ID || "demo";

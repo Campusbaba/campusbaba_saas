@@ -10,7 +10,10 @@ function originOf(url: string | undefined, fallback: string) {
   }
 }
 
-const apiOrigin = originOf(process.env.NEXT_PUBLIC_API_URL, "http://localhost:5001/api/v1");
+const apiOrigin = originOf(
+  process.env.NEXT_PUBLIC_API_URL,
+  "https://campusbaba-saas.onrender.com/api/v1"
+);
 const TURNSTILE = "https://challenges.cloudflare.com";
 
 /**

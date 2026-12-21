@@ -11,7 +11,7 @@ export const UI_ENV_KEYS = [
 ] as const;
 
 export const uiEnvSchema = z.object({
-  NEXT_PUBLIC_API_URL: z.string().default("http://localhost:5001/api/v1"),
+  NEXT_PUBLIC_API_URL: z.string().default("https://campusbaba-saas.onrender.com/api/v1"),
   NEXT_PUBLIC_APP_URL: z.string().default("http://localhost:3000"),
   NEXT_PUBLIC_BASE_DOMAIN: z.string().default("campusbaba.com"),
   NEXT_PUBLIC_TENANT_ID: z.string().default(""),

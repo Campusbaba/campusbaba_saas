@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/lib/toast";
 import api from "@/lib/axios";
+import { extractTenantSubdomain } from "@/lib/tenantHost";
 import schoolImage from "../../../public/images/school-bg.jpg";
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,40}$/;
@@ -53,8 +54,7 @@ export default function LoginPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const urlTenant = (params.get("tenant") || "").toLowerCase();
-    const hostParts = window.location.hostname.split(".");
-    const hostSub = hostParts.length >= 3 && hostParts[0] !== "www" ? hostParts[0].toLowerCase() : "";
+    const hostSub = extractTenantSubdomain(window.location.hostname);
     const saved = (localStorage.getItem("campusbaba_tenant_id") || "").toLowerCase();
     const chosen = [hostSub, urlTenant, saved, process.env.NEXT_PUBLIC_TENANT_ID || "demo"].find((v) => v && SLUG_RE.test(v)) || "demo";
     setTenantId(chosen);

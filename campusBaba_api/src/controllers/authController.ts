@@ -26,17 +26,18 @@ function assertTenantPassword(pw: unknown) {
 
 function setSessionCookies(res: Response, accessToken: string, refreshToken: string) {
   const isProd = config.app.nodeEnv === "production";
+  const sameSite: "none" | "lax" = isProd ? "none" : "lax";
   res.cookie("access_token", accessToken, {
     httpOnly: true,
     secure: isProd,
-    sameSite: "lax",
+    sameSite,
     path: "/",
     maxAge: 15 * 60 * 1000, // 15m
   });
   res.cookie("refresh_token", refreshToken, {
     httpOnly: true,
     secure: isProd,
-    sameSite: "lax",
+    sameSite,
     path: "/api/v1/auth",
     maxAge: 30 * 24 * 60 * 60 * 1000, // 30d
   });

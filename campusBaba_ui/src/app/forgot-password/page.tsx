@@ -5,13 +5,13 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DEFAULT_API_URL, extractTenantSubdomain } from "@/lib/tenantHost";
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
+const API = process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL;
 
 function currentTenant(): string {
   const params = new URLSearchParams(window.location.search);
-  const hostParts = window.location.hostname.split(".");
-  const hostSub = hostParts.length >= 3 && hostParts[0] !== "www" ? hostParts[0] : "";
+  const hostSub = extractTenantSubdomain(window.location.hostname);
   return (
     params.get("tenant") ||
     hostSub ||

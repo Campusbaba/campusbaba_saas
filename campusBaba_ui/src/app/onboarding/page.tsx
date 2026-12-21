@@ -30,9 +30,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/lib/toast";
 import { Turnstile } from "@/components/reusable/Turnstile";
+import { DEFAULT_API_URL } from "@/lib/tenantHost";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
+  process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL;
 
 const STEPS = [
   { id: 1, title: "Create Organization", subtitle: "Identity & subdomain", icon: Building2 },

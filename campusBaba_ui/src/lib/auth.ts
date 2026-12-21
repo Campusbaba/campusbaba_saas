@@ -1,5 +1,6 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { DEFAULT_API_URL, extractTenantSubdomain } from "./tenantHost";
 
 const ROLE_HOME: Record<string, string> = {
   superadmin: "/admin/dashboard",
@@ -26,10 +27,7 @@ export const authOptions: NextAuthOptions = {
 
         let tenantId = (credentials?.tenantId || "").trim().toLowerCase();
         if (!tenantId && req?.headers?.host) {
-          const hostParts = req.headers.host.split(".");
-          if (hostParts.length >= 3 && hostParts[0] !== "www") {
-            tenantId = hostParts[0].split(":")[0];
-          }
+          tenantId = extractTenantSubdomain(req.headers.host);
         }
         if (!tenantId) {
           tenantId = process.env.NEXT_PUBLIC_TENANT_ID || "demo";
@@ -37,7 +35,7 @@ export const authOptions: NextAuthOptions = {
 
         try {
           const res = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"}/auth/login`,
+            `${process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL}/auth/login`,
             {
               method: "POST",
               body: JSON.stringify({
@@ -86,7 +84,7 @@ export const authOptions: NextAuthOptions = {
         const tenantId = String(credentials?.tenantId || "").trim().toLowerCase();
         if (!token || !tenantId) throw new Error("Support session link is incomplete");
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"}/auth/me`,
+          `${process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL}/auth/me`,
           { headers: { Authorization: `Bearer ${token}`, "x-tenant-id": tenantId } }
         );
         const data = await res.json().catch(() => ({}));

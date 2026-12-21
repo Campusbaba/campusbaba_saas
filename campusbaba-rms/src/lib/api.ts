@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
+  process.env.NEXT_PUBLIC_API_URL || "https://campusbaba-saas.onrender.com/api/v1";
 
 const api = axios.create({
   baseURL: API_BASE,
