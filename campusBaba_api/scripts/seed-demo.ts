@@ -1,12 +1,11 @@
 /**
- * Standalone one-time demo database seeder.
+ * Standalone one-time demo database seeder (PostgreSQL / Supabase Cloud).
  *
  * Usage:
- *   npm run seed:demo                  # Seed local PGlite (./.data/pglite) or active DB_DRIVER once
- *   npm run seed:demo -- --force       # Wipe & re-seed the demo workspace even if already populated
- *   npm run seed:demo -- --postgres    # Seed remote PostgreSQL (DATABASE_URL) from your local machine
+ *   npm run seed:demo              # Seed Supabase PostgreSQL (DATABASE_URL) once (idempotent)
+ *   npm run seed:demo -- --force   # Wipe & re-seed the demo workspace even if already populated
  *
- * Because data is persisted into PostgreSQL / PGlite once here, server startup (`npm start` / `npm run dev`)
+ * Because data is persisted into Supabase PostgreSQL once here, server startup (`npm start` / `npm run dev`)
  * does NOT re-seed on every boot — keeping Render/production startup fast and low-memory.
  */
 import dotenv from "dotenv";
@@ -17,18 +16,14 @@ dotenv.config();
 const args = new Set(process.argv.slice(2));
 const force = args.has("--force");
 
-if (args.has("--postgres")) {
-  process.env.DB_DRIVER = "postgres";
-  if (
-    !process.env.DB_SSL &&
-    process.env.DATABASE_URL &&
-    !process.env.DATABASE_URL.includes("localhost") &&
-    !process.env.DATABASE_URL.includes("127.0.0.1")
-  ) {
-    process.env.DB_SSL = "true";
-  }
-} else if (args.has("--pglite")) {
-  process.env.DB_DRIVER = "pglite";
+process.env.DB_DRIVER = "postgres";
+if (
+  !process.env.DB_SSL &&
+  process.env.DATABASE_URL &&
+  !process.env.DATABASE_URL.includes("localhost") &&
+  !process.env.DATABASE_URL.includes("127.0.0.1")
+) {
+  process.env.DB_SSL = "true";
 }
 
 // Ensure DEMO_TENANTS defaults to "demo" when running this explicit seed command
@@ -46,10 +41,8 @@ async function main() {
   const { RlsTenantStore } = await import("../src/infrastructure/persistence/postgres/rlsTransaction");
 
   const driver = config.database.driver;
-  if (driver === "memory") {
-    throw new Error(
-      "Cannot persist demo seed with DB_DRIVER=memory. Use local pglite (default) or --postgres with DATABASE_URL."
-    );
+  if (driver !== "postgres") {
+    throw new Error("Demo seeder requires DB_DRIVER=postgres with a valid Supabase DATABASE_URL.");
   }
 
   console.log(`🌱 Seeding CampusBaba demo database (driver=${driver}, force=${force})...`);

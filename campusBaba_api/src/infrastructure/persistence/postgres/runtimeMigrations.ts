@@ -86,4 +86,25 @@ END $$;
 `;
     },
   },
+  {
+    version: "0003_grant_rls_role_membership",
+    sql: (role) => {
+      const r = ident(role);
+      return `
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${r}') THEN
+    BEGIN
+      EXECUTE format('GRANT %I TO %I', '${r}', current_user);
+    EXCEPTION WHEN insufficient_privilege OR invalid_grant_operation THEN
+      RAISE NOTICE 'Skipping GRANT ${r} TO %', current_user;
+    END;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON tenant_records TO ${r};
+    GRANT SELECT, INSERT, UPDATE, DELETE ON platform_records TO ${r};
+    GRANT SELECT, INSERT ON audit_events TO ${r};
+  END IF;
+END $$;
+`;
+    },
+  },
 ];

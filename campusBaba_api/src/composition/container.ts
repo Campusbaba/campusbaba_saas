@@ -233,7 +233,7 @@ export function createContainer(cfg: AppConfig = defaultConfig): AppContainer {
     })
   );
 
-  // 7. Durable persistence (PostgreSQL / PGlite with FORCE RLS)
+  // 7. Durable persistence (PostgreSQL / Supabase with FORCE RLS)
   const durability = new DurabilityService({
     persistence: createPersistence(cfg.database),
     rlsStore,

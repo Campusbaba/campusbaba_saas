@@ -15,13 +15,12 @@ export const ENV_KEYS = [
   "RESERVED_SUBDOMAINS",
   "TENANT_RESOLUTION",
   "CORS_ALLOWED_ORIGINS",
-  // --- Database (PostgreSQL 16 + RLS) ---
+  // --- Database (PostgreSQL 16 / Supabase + RLS) ---
   "DATABASE_URL",
   "DATABASE_ADMIN_URL",
   "DB_POOL_MAX",
   "DB_SSL",
   "DB_DRIVER",
-  "PGLITE_DATA_DIR",
   "DB_RLS_ROLE",
   // --- Auth & Security ---
   "JWT_SECRET",
@@ -124,8 +123,7 @@ export const baseEnvSchema = z.object({
     .default("postgresql://app_admin:admin_pass@localhost:5432/campusbaba"),
   DB_POOL_MAX: z.coerce.number().int().min(1).default(20),
   DB_SSL: z.enum(["true", "false"]).default("false"),
-  DB_DRIVER: z.enum(["memory", "pglite", "postgres"]).optional(),
-  PGLITE_DATA_DIR: z.string().default("./.data/pglite"),
+  DB_DRIVER: z.enum(["memory", "postgres"]).optional(),
   DB_RLS_ROLE: z.string().regex(/^[a-z_][a-z0-9_]{0,62}$/).default("app_user"),
 
   // --- Auth & Security ---

@@ -16,12 +16,11 @@ export interface AppConfig {
     readonly corsAllowedOrigins: readonly string[];
   };
   readonly database: {
-    readonly driver: "memory" | "pglite" | "postgres";
+    readonly driver: "memory" | "postgres";
     readonly url: string;
     readonly adminUrl: string;
     readonly poolMax: number;
     readonly ssl: boolean;
-    readonly pgliteDataDir: string;
     readonly rlsRole: string;
     readonly allowMissingRlsRole: boolean;
   };
@@ -112,22 +111,13 @@ export function buildConfig(parsed: ParsedEnv = env): AppConfig {
     .filter(Boolean);
 
   const isRender = Boolean(process.env.RENDER);
-  const hasExternalPostgresUrl =
-    Boolean(process.env.DATABASE_URL) &&
+  const isRemotePostgresUrl =
+    Boolean(parsed.DATABASE_URL) &&
     !parsed.DATABASE_URL.includes("localhost") &&
     !parsed.DATABASE_URL.includes("127.0.0.1");
 
-  const resolvedDbDriver: "memory" | "pglite" | "postgres" =
-    parsed.DB_DRIVER ||
-    (parsed.NODE_ENV === "production" || parsed.NODE_ENV === "staging"
-      ? "postgres"
-      : parsed.NODE_ENV === "test"
-        ? "memory"
-        : isRender
-          ? hasExternalPostgresUrl
-            ? "postgres"
-            : "memory"
-          : "pglite");
+  const resolvedDbDriver: "memory" | "postgres" =
+    parsed.DB_DRIVER || (parsed.NODE_ENV === "test" ? "memory" : "postgres");
 
   return Object.freeze({
     env: parsed,
@@ -149,8 +139,7 @@ export function buildConfig(parsed: ParsedEnv = env): AppConfig {
       url: parsed.DATABASE_URL,
       adminUrl: parsed.DATABASE_ADMIN_URL,
       poolMax: parsed.DB_POOL_MAX,
-      ssl: parsed.DB_SSL === "true" || (isRender && hasExternalPostgresUrl && !process.env.DB_SSL),
-      pgliteDataDir: parsed.PGLITE_DATA_DIR,
+      ssl: parsed.DB_SSL === "true" || (isRemotePostgresUrl && !process.env.DB_SSL),
       rlsRole: parsed.DB_RLS_ROLE,
       allowMissingRlsRole: parsed.NODE_ENV !== "production",
     }),

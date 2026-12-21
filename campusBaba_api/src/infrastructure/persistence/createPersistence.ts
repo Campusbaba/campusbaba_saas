@@ -1,5 +1,3 @@
-import fs from "fs";
-import path from "path";
 import { Pool } from "pg";
 import {
   AuditRecordWrite,
@@ -10,15 +8,14 @@ import {
 } from "../../ports/PersistencePort";
 import { MemoryPersistenceAdapter } from "./memory/MemoryPersistenceAdapter";
 import { PostgresPersistenceAdapter } from "./postgres/PostgresPersistenceAdapter";
-import { PgliteSqlClient, PgPoolSqlClient } from "./postgres/SqlClient";
+import { PgPoolSqlClient } from "./postgres/SqlClient";
 
 export interface PersistenceConfig {
-  driver: "memory" | "pglite" | "postgres";
+  driver: "memory" | "postgres";
   url: string;
   adminUrl: string;
   poolMax: number;
   ssl: boolean;
-  pgliteDataDir: string;
   rlsRole: string;
   allowMissingRlsRole?: boolean;
 }
@@ -44,11 +41,6 @@ class LazyPersistenceAdapter implements PersistencePort {
     const c = this.cfg;
     if (c.driver === "memory") {
       this.inner = new MemoryPersistenceAdapter();
-    } else if (c.driver === "pglite") {
-      const dir = path.resolve(c.pgliteDataDir);
-      fs.mkdirSync(dir, { recursive: true });
-      const sql = await PgliteSqlClient.open(dir);
-      this.inner = new PostgresPersistenceAdapter(sql, { rlsRole: c.rlsRole });
     } else {
       const ssl = c.ssl ? { rejectUnauthorized: false } : false;
       const sql = new PgPoolSqlClient(
