@@ -46,6 +46,7 @@ export default withAuth(
     return NextResponse.next();
   },
   {
+    secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET,
     pages: { signIn: "/login" },
     callbacks: {
       // Let withAuth know which routes need to be protected

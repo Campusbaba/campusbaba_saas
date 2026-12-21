@@ -102,8 +102,7 @@ export default function LoginPage() {
       if (result?.error) {
         toast.error(result.error === "CredentialsSignin" ? "Wrong email or password" : result.error);
       } else if (result?.ok) {
-        router.push("/");
-        router.refresh();
+        window.location.assign("/");
       }
     } catch (err) {
       toast.error((err as Error).message || "Sign-in failed. Please try again.");
