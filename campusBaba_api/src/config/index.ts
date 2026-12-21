@@ -9,6 +9,8 @@ export interface AppConfig {
     readonly baseDomain: string;
     readonly logLevel: ParsedEnv["LOG_LEVEL"];
     readonly isRender: boolean;
+    readonly keepAliveUrl: string;
+    readonly keepAliveIntervalMs: number;
   };
   readonly tenancy: {
     readonly reservedSubdomains: ReadonlySet<string>;
@@ -111,6 +113,21 @@ export function buildConfig(parsed: ParsedEnv = env): AppConfig {
     .filter(Boolean);
 
   const isRender = Boolean(process.env.RENDER);
+  const renderExternalUrl = (process.env.RENDER_EXTERNAL_URL || "").trim().replace(/\/$/, "");
+  const configuredApiUrl = parsed.API_PUBLIC_URL.trim().replace(/\/$/, "");
+  const resolvedApiPublicUrl =
+    configuredApiUrl &&
+    !configuredApiUrl.includes("localhost") &&
+    !configuredApiUrl.includes("127.0.0.1") &&
+    !configuredApiUrl.includes("your-api.onrender.com")
+      ? configuredApiUrl
+      : renderExternalUrl || configuredApiUrl;
+
+  const keepAliveUrl =
+    isRender && /^https?:\/\//i.test(resolvedApiPublicUrl) && !resolvedApiPublicUrl.includes("localhost")
+      ? `${resolvedApiPublicUrl}/health`
+      : "";
+
   const isRemotePostgresUrl =
     Boolean(parsed.DATABASE_URL) &&
     !parsed.DATABASE_URL.includes("localhost") &&
@@ -128,6 +145,8 @@ export function buildConfig(parsed: ParsedEnv = env): AppConfig {
       baseDomain: parsed.APP_BASE_DOMAIN.toLowerCase(),
       logLevel: parsed.LOG_LEVEL,
       isRender,
+      keepAliveUrl,
+      keepAliveIntervalMs: 14 * 60 * 1000,
     }),
     tenancy: Object.freeze({
       reservedSubdomains: reserved,
@@ -144,7 +163,7 @@ export function buildConfig(parsed: ParsedEnv = env): AppConfig {
       allowMissingRlsRole: parsed.NODE_ENV !== "production",
     }),
     publicUrls: Object.freeze({
-      api: parsed.API_PUBLIC_URL.replace(/\/$/, ""),
+      api: resolvedApiPublicUrl,
       app: parsed.APP_PUBLIC_URL.replace(/\/$/, ""),
     }),
     auth: Object.freeze({
