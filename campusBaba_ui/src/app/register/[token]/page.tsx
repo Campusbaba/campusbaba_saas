@@ -37,11 +37,11 @@ function decodeToken(token: string): TokenPayload | null {
 }
 
 const ROLE_STYLES: Record<string, { color: string; bg: string }> = {
-    admin: { color: "text-purple-700", bg: "bg-purple-50 border-purple-200" },
-    teacher: { color: "text-blue-700", bg: "bg-blue-50 border-blue-200" },
-    employee: { color: "text-amber-700", bg: "bg-amber-50 border-amber-200" },
-    student: { color: "text-green-700", bg: "bg-green-50 border-green-200" },
-    parent: { color: "text-orange-700", bg: "bg-orange-50 border-orange-200" },
+    admin: { color: "text-primary", bg: "bg-primary-soft border-primary/30" },
+    teacher: { color: "text-primary", bg: "bg-primary-soft border-primary/30" },
+    employee: { color: "text-warning", bg: "bg-warning-bg border-warning/30" },
+    student: { color: "text-success", bg: "bg-success-bg border-success/30" },
+    parent: { color: "text-warning", bg: "bg-warning-bg border-warning/30" },
 };
 
 function StatusScreen({ icon, title, message, btnText, onBtn }: {
@@ -110,7 +110,7 @@ export default function RegisterPage() {
 
     if (invalid) return (
         <StatusScreen
-            icon={<div className="w-14 h-14 rounded-full bg-red-50 border border-red-200 flex items-center justify-center"><AlertTriangle size={26} className="text-red-500" /></div>}
+            icon={<div className="w-14 h-14 rounded-full bg-danger-bg border border-danger/30 flex items-center justify-center"><AlertTriangle size={26} className="text-danger" /></div>}
             title="Invalid Link"
             message="This registration link is not valid. Please ask your administrator for a new one."
             btnText="Go to Login"
@@ -120,7 +120,7 @@ export default function RegisterPage() {
 
     if (expired) return (
         <StatusScreen
-            icon={<div className="w-14 h-14 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center"><Clock size={26} className="text-amber-500" /></div>}
+            icon={<div className="w-14 h-14 rounded-full bg-warning-bg border border-warning/30 flex items-center justify-center"><Clock size={26} className="text-warning" /></div>}
             title="Link Expired"
             message="This registration link has expired (24h limit). Please ask your administrator to generate a new one."
             btnText="Go to Login"
@@ -130,7 +130,7 @@ export default function RegisterPage() {
 
     if (done) return (
         <StatusScreen
-            icon={<div className="w-14 h-14 rounded-full bg-green-50 border border-green-200 flex items-center justify-center"><CheckCircle2 size={26} className="text-green-600" /></div>}
+            icon={<div className="w-14 h-14 rounded-full bg-success-bg border border-success/30 flex items-center justify-center"><CheckCircle2 size={26} className="text-success" /></div>}
             title="Account Created!"
             message="Your account has been set up successfully. You can now sign in with your email and password."
             btnText="Go to Login"
@@ -144,7 +144,7 @@ export default function RegisterPage() {
         </div>
     );
 
-    const roleStyle = ROLE_STYLES[payload.role] ?? { color: "text-gray-700", bg: "bg-gray-50 border-gray-200" };
+    const roleStyle = ROLE_STYLES[payload.role] ?? { color: "text-foreground", bg: "bg-muted border-border" };
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -222,7 +222,7 @@ export default function RegisterPage() {
                                 </button>
                             </div>
                             {confirmPassword && password !== confirmPassword && (
-                                <p className="text-xs text-red-500 mt-1">Passwords do not match</p>
+                                <p className="text-xs text-danger mt-1">Passwords do not match</p>
                             )}
                         </div>
                         <Button type="submit" className="w-full" disabled={isLoading}>

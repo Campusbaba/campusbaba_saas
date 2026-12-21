@@ -121,7 +121,7 @@ export default function EmployeesPage() {
     const columns: ColumnDef<Employee, unknown>[] = [
         {
             id: "employeeId", accessorKey: "employeeId", header: t("employees.employeeId"),
-            cell: ({ getValue }) => <span className="font-mono text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded">{String(getValue() ?? "—")}</span>
+            cell: ({ getValue }) => <span className="font-mono text-xs bg-warning-bg text-warning px-2 py-0.5 rounded">{String(getValue() ?? "—")}</span>
         },
         {
             id: "name", header: t("employees.name"), accessorFn: r => `${r.firstName} ${r.lastName}`,
@@ -154,7 +154,7 @@ export default function EmployeesPage() {
     return (
         <>
             <Header title={t("common.pages.employees")} />
-            <main className="p-5 space-y-4">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
                 <div className="flex items-center justify-between">
                     <div><h2 className="text-base font-semibold">{t("employees.allEmployees")}</h2><p className="text-sm text-muted-foreground">{pagination?.totalItems ?? 0} {t("common.fields.total")}</p></div>
                     <Button onClick={openAdd}><Plus size={15} className="mr-1" />{t("employees.addEmployee")}</Button>

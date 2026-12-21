@@ -69,12 +69,19 @@ export function verifyRlsPoliciesOnMigration(sqlContent: string): {
   };
 }
 
+/** Concatenates every relational migration (0001, 0003, …) so new tables are gated too. */
+export function readAllMigrationSql(): string {
+  const dir = path.resolve(__dirname, "../src/infrastructure/persistence/postgres/migrations");
+  return fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()
+    .map((f) => fs.readFileSync(path.join(dir, f), "utf8"))
+    .join("\n");
+}
+
 if (require.main === module) {
-  const migrationPath = path.resolve(
-    __dirname,
-    "../src/infrastructure/persistence/postgres/migrations/0001_initial_rls_schema.sql"
-  );
-  const sql = fs.readFileSync(migrationPath, "utf8");
+  const sql = readAllMigrationSql();
   const result = verifyRlsPoliciesOnMigration(sql);
 
   if (!result.passed) {

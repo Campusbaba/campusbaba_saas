@@ -271,9 +271,15 @@ export default function OrganizationDetailPage() {
         id as string,
         impersonateReason.trim()
       );
-      navigator.clipboard?.writeText(res.data.token).catch(() => null);
+      // Open the tenant portal with the token in the URL fragment (never sent to servers or logs).
+      const appUrl = process.env.NEXT_PUBLIC_TENANT_APP_URL || "http://localhost:3000";
+      window.open(
+        `${appUrl}/support-session#tenant=${encodeURIComponent(res.data.tenantSubdomain)}&token=${encodeURIComponent(res.data.token)}`,
+        "_blank",
+        "noopener,noreferrer"
+      );
       toast.success(
-        `15-minute audited impersonation token issued for ${res.data.tenantSubdomain} (copied to clipboard)`
+        `15-minute ${res.data.mode === "write" ? "WRITE" : "read-only"} support session opened for ${res.data.tenantSubdomain}`
       );
       setImpersonateReason("");
     } catch (err: any) {
@@ -303,9 +309,12 @@ export default function OrganizationDetailPage() {
           );
           break;
         case "delete":
-          await deleteOrganization(id as string);
-          toast.success("Organization verified and purged");
-          router.push("/dashboard/organizations");
+          {
+            const reason = prompt("Why should this organization be purged? (min 10 characters)") || "";
+            await deleteOrganization(id as string, reason);
+            toast.success("Purge requested. A second platform admin must approve it in Approvals.");
+            router.push("/dashboard/approvals");
+          }
           return;
       }
       fetchDetails();

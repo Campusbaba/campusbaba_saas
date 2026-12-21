@@ -38,15 +38,15 @@ export function SubscriptionBanner({ children }: { children: React.ReactNode }) 
         <div
           className={`flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs font-medium border-b ${
             isExpired
-              ? "bg-rose-600 text-white border-rose-700"
-              : "bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30"
+              ? "bg-danger text-white border-danger"
+              : "bg-warning/15 text-warning dark:text-warning border-warning/30"
           }`}
         >
           <div className="flex items-center gap-2">
             {isExpired ? (
               <ShieldAlert className="h-4 w-4 shrink-0" />
             ) : (
-              <Clock className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <Clock className="h-4 w-4 shrink-0 text-warning dark:text-warning" />
             )}
             <span>
               {isExpired ? (
@@ -74,8 +74,8 @@ export function SubscriptionBanner({ children }: { children: React.ReactNode }) 
               href="/admin/billing"
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                 isExpired
-                  ? "bg-white text-rose-700 hover:bg-rose-50"
-                  : "bg-amber-600 text-white hover:bg-amber-700"
+                  ? "bg-white text-danger hover:bg-danger-bg"
+                  : "bg-warning text-white hover:bg-warning"
               }`}
             >
               <CreditCard className="h-3.5 w-3.5" />
@@ -89,8 +89,8 @@ export function SubscriptionBanner({ children }: { children: React.ReactNode }) 
       {/* Lock other admin screens when trial/subscription has expired */}
       {isOrgAdmin && isExpired && !isBillingPage ? (
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
-          <div className="max-w-lg rounded-2xl border border-rose-200 bg-rose-50/70 p-8 shadow-sm dark:border-rose-900 dark:bg-rose-950/30">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-600 text-white">
+          <div className="max-w-lg rounded-2xl border border-danger/30 bg-danger/70 p-8 shadow-sm dark:border-danger dark:bg-danger-bg">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-danger text-white">
               <ShieldAlert className="h-8 w-8" />
             </div>
             <h2 className="text-xl font-bold text-foreground">
@@ -105,7 +105,7 @@ export function SubscriptionBanner({ children }: { children: React.ReactNode }) 
             <div className="mt-6">
               <Button
                 onClick={() => router.push("/admin/billing")}
-                className="bg-rose-600 hover:bg-rose-700 text-white font-semibold px-6 h-11 rounded-xl"
+                className="bg-danger hover:bg-danger text-white font-semibold px-6 h-11 rounded-xl"
               >
                 <CreditCard className="mr-2 h-4 w-4" />
                 Go to Billing &amp; Subscription (bKash / QR)

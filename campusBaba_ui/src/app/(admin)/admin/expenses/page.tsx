@@ -21,21 +21,22 @@ import {
     XAxis, YAxis, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
 import { useTranslation } from "react-i18next";
+import { ChartTooltip, EmptyState } from "@/components/kit";
 
 type TF = { category: string; subcategory: string; amount: string; description: string; date: string; paymentMethod: string; transactionId: string; status: string; remarks: string };
 const blank: TF = { category: "other", subcategory: "", amount: "", description: "", date: "", paymentMethod: "cash", transactionId: "", status: "pending", remarks: "" };
 
-const STATUS_COLORS: Record<string, string> = { pending: "#f59e0b", approved: "#3b82f6", paid: "#10b981", rejected: "#ef4444" };
-const CATEGORY_COLORS: Record<string, string> = { salary: "#6366f1", fixed: "#0ea5e9", other: "#f59e0b" };
+const STATUS_COLORS: Record<string, string> = { pending: "var(--chart-3)", approved: "var(--chart-1)", paid: "var(--chart-2)", rejected: "var(--chart-4)" };
+const CATEGORY_COLORS: Record<string, string> = { salary: "var(--chart-1)", fixed: "var(--chart-6)", other: "var(--chart-3)" };
 const SUB_CATEGORY_COLORS: Record<string, string> = {
-    "salary - Staff Salary": "#6366f1",
-    "fixed - Electricity Bill": "#facc15",
-    "fixed - Internet Bill": "#0ea5e9",
-    "fixed - Rent": "#8b5cf6",
-    "fixed - Water Bill": "#06b6d4",
-    "fixed - Communication": "#f43f5e",
-    "fixed - Security Service": "#22c55e",
-    "other - Maintenance": "#f97316",
+    "salary - Staff Salary": "var(--chart-1)",
+    "fixed - Electricity Bill": "var(--chart-3)",
+    "fixed - Internet Bill": "var(--chart-6)",
+    "fixed - Rent": "var(--chart-5)",
+    "fixed - Water Bill": "var(--chart-6)",
+    "fixed - Communication": "var(--chart-4)",
+    "fixed - Security Service": "var(--chart-2)",
+    "other - Maintenance": "var(--chart-3)",
 };
 
 type RecurringTemplate = { label: string; icon: React.ReactNode; category: string; subcategory: string; description: string; color: string };
@@ -63,14 +64,14 @@ export default function ExpensesPage() {
     const statusOptions = [{ value: "pending", label: t("expenses.pendingStatus") }, { value: "approved", label: t("expenses.approved") }, { value: "paid", label: t("expenses.paid") }, { value: "rejected", label: t("expenses.rejected") }];
 
     const RECURRING_TEMPLATES: RecurringTemplate[] = [
-        { label: t("expenses.electricity"), icon: <Zap size={18} />, category: "fixed", subcategory: "Electricity Bill", description: t("expenses.monthlyElectricityBill"), color: "text-yellow-500 bg-yellow-50" },
-        { label: t("expenses.internet"), icon: <Wifi size={18} />, category: "fixed", subcategory: "Internet Bill", description: t("expenses.monthlyInternetBill"), color: "text-blue-500 bg-blue-50" },
-        { label: t("expenses.rent"), icon: <Building2 size={18} />, category: "fixed", subcategory: "Rent", description: t("expenses.monthlyRentPayment"), color: "text-purple-500 bg-purple-50" },
-        { label: t("expenses.water"), icon: <Droplets size={18} />, category: "fixed", subcategory: "Water Bill", description: t("expenses.monthlyWaterBill"), color: "text-cyan-500 bg-cyan-50" },
-        { label: t("expenses.security"), icon: <ShieldCheck size={18} />, category: "fixed", subcategory: "Security Service", description: t("expenses.monthlySecurityService"), color: "text-green-500 bg-green-50" },
-        { label: t("expenses.maintenance"), icon: <Wrench size={18} />, category: "other", subcategory: "Maintenance", description: t("expenses.monthlyMaintenanceCost"), color: "text-orange-500 bg-orange-50" },
-        { label: t("expenses.staffSalary"), icon: <GraduationCap size={18} />, category: "salary", subcategory: "Staff Salary", description: t("expenses.monthlyStaffSalary"), color: "text-indigo-500 bg-indigo-50" },
-        { label: t("expenses.phoneComm"), icon: <Phone size={18} />, category: "fixed", subcategory: "Communication", description: t("expenses.monthlyPhoneCommBill"), color: "text-rose-500 bg-rose-50" },
+        { label: t("expenses.electricity"), icon: <Zap size={18} />, category: "fixed", subcategory: "Electricity Bill", description: t("expenses.monthlyElectricityBill"), color: "text-warning bg-warning-bg" },
+        { label: t("expenses.internet"), icon: <Wifi size={18} />, category: "fixed", subcategory: "Internet Bill", description: t("expenses.monthlyInternetBill"), color: "text-primary bg-primary-soft" },
+        { label: t("expenses.rent"), icon: <Building2 size={18} />, category: "fixed", subcategory: "Rent", description: t("expenses.monthlyRentPayment"), color: "text-primary bg-primary-soft" },
+        { label: t("expenses.water"), icon: <Droplets size={18} />, category: "fixed", subcategory: "Water Bill", description: t("expenses.monthlyWaterBill"), color: "text-info bg-info-bg" },
+        { label: t("expenses.security"), icon: <ShieldCheck size={18} />, category: "fixed", subcategory: "Security Service", description: t("expenses.monthlySecurityService"), color: "text-success bg-success-bg" },
+        { label: t("expenses.maintenance"), icon: <Wrench size={18} />, category: "other", subcategory: "Maintenance", description: t("expenses.monthlyMaintenanceCost"), color: "text-warning bg-warning-bg" },
+        { label: t("expenses.staffSalary"), icon: <GraduationCap size={18} />, category: "salary", subcategory: "Staff Salary", description: t("expenses.monthlyStaffSalary"), color: "text-primary bg-primary-soft" },
+        { label: t("expenses.phoneComm"), icon: <Phone size={18} />, category: "fixed", subcategory: "Communication", description: t("expenses.monthlyPhoneCommBill"), color: "text-danger bg-danger-bg" },
     ];
 
     // ── Derived stats ───────────────────────────────────────────────────────
@@ -102,13 +103,23 @@ export default function ExpensesPage() {
     }, [expenses]);
 
     const monthlyChartData = useMemo(() => {
-        const map: Record<string, number> = {};
-        expenses.forEach(e => {
-            const d = new Date(e.date);
-            const key = d.toLocaleString("default", { month: "short", year: "2-digit" });
-            map[key] = (map[key] ?? 0) + e.amount;
+        // Always the last six calendar months, oldest first, including months with no spend.
+        const now = new Date();
+        const keys = Array.from({ length: 6 }, (_, i) => {
+            const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
         });
-        return Object.entries(map).slice(-6).map(([month, total]) => ({ month, total }));
+        const map: Record<string, number> = Object.fromEntries(keys.map((k) => [k, 0]));
+        expenses.forEach(e => {
+            if (e.status === "rejected") return;
+            const d = new Date(e.date);
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+            if (key in map) map[key] += e.amount ?? 0;
+        });
+        return keys.map((k) => ({
+            month: new Date(Number(k.slice(0, 4)), Number(k.slice(5)) - 1, 1).toLocaleString("en-GB", { month: "short", year: "2-digit" }),
+            total: map[k],
+        }));
     }, [expenses]);
 
     const statusLabel = (status: string) => {
@@ -175,7 +186,7 @@ export default function ExpensesPage() {
     return (
         <>
             <Header title={t("common.pages.expenses")} />
-            <main className="p-5 space-y-5">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
 
                 {/* ── Stat Cards ───────────────────────────────────────────── */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -186,11 +197,11 @@ export default function ExpensesPage() {
                     </div>
                     <div className="card p-4 space-y-1">
                         <p className="text-xs text-muted-foreground">{t("expenses.totalPaid")}</p>
-                        <p className="text-2xl font-bold text-emerald-600">{formatCurrency(totalPaid)}</p>
+                        <p className="text-2xl font-bold text-success">{formatCurrency(totalPaid)}</p>
                     </div>
                     <div className="card p-4 space-y-1">
                         <p className="text-xs text-muted-foreground">{t("expenses.pending")}</p>
-                        <p className="text-2xl font-bold text-amber-500">{formatCurrency(totalPending)}</p>
+                        <p className="text-2xl font-bold text-warning">{formatCurrency(totalPending)}</p>
                     </div>
                 </div>
 
@@ -198,42 +209,54 @@ export default function ExpensesPage() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="card p-4">
                         <p className="text-xs font-semibold text-muted-foreground mb-3">{t("expenses.monthlySpend")}</p>
+                        {!monthlyChartData.some((m) => m.total > 0) ? (
+                            <EmptyState className="h-[180px] py-0" title="No expenses yet" description="Add an expense to see the breakdown." />
+                        ) : (
                         <ResponsiveContainer width="100%" height={180}>
                             <BarChart data={monthlyChartData} margin={{ top: 0, right: 0, bottom: 0, left: -10 }}>
                                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                                 <YAxis tick={{ fontSize: 11 }} />
-                                <Tooltip formatter={(v) => formatCurrency(Number(v))} />
-                                <Bar dataKey="total" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                                <Tooltip content={<ChartTooltip formatValue={(v: number) => formatCurrency(Number(v))} />} />
+                                <Bar dataKey="total" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
                             </BarChart>
                         </ResponsiveContainer>
+                        )}
                     </div>
                     <div className="card p-4">
                         <p className="text-xs font-semibold text-muted-foreground mb-3">{t("expenses.byCategory")}</p>
+                        {categoryChartData.length === 0 ? (
+                            <EmptyState className="h-[180px] py-0" title="No expenses yet" description="Add an expense to see the breakdown." />
+                        ) : (
                         <ResponsiveContainer width="100%" height={180}>
                             <PieChart>
                                 <Pie data={categoryChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={50} label={({ name }) => name} fontSize={11}>
                                     {categoryChartData.map((entry) => (
-                                        <Cell key={entry.name} fill={CATEGORY_COLORS[entry.name] ?? "#94a3b8"} />
+                                        <Cell key={entry.name} fill={CATEGORY_COLORS[entry.name] ?? "var(--muted-foreground)"} />
                                     ))}
                                 </Pie>
-                                <Tooltip formatter={(v) => formatCurrency(Number(v))} />
+                                <Tooltip content={<ChartTooltip formatValue={(v: number) => formatCurrency(Number(v))} />} />
                                 {!isMobile && <Legend iconSize={10} wrapperStyle={{ fontSize: 11 }} />}
                             </PieChart>
                         </ResponsiveContainer>
+                        )}
                     </div>
                     <div className="card p-4">
                         <p className="text-xs font-semibold text-muted-foreground mb-3">{t("expenses.bySubcategory")}</p>
+                        {subcategoryChartData.length === 0 ? (
+                            <EmptyState className="h-[180px] py-0" title="No expenses yet" description="Add an expense to see the breakdown." />
+                        ) : (
                         <ResponsiveContainer width="100%" height={180}>
                             <PieChart>
                                 <Pie data={subcategoryChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={50} label={({ name }) => name} fontSize={11}>
                                     {subcategoryChartData.map((entry) => (
-                                        <Cell key={entry.name} fill={SUB_CATEGORY_COLORS[entry.name] ?? "#94a3b8"} />
+                                        <Cell key={entry.name} fill={SUB_CATEGORY_COLORS[entry.name] ?? "var(--muted-foreground)"} />
                                     ))}
                                 </Pie>
-                                <Tooltip formatter={(v) => formatCurrency(Number(v))} />
+                                <Tooltip content={<ChartTooltip formatValue={(v: number) => formatCurrency(Number(v))} />} />
                                 {!isMobile && <Legend iconSize={10} wrapperStyle={{ fontSize: 11 }} />}
                             </PieChart>
                         </ResponsiveContainer>
+                        )}
                     </div>
                 </div>
 
@@ -241,7 +264,7 @@ export default function ExpensesPage() {
                 <div className="flex flex-wrap gap-3">
                     {statusChartData.map(s => (
                         <div key={s.name} className="card px-4 py-2 flex items-center gap-2 flex-1">
-                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: STATUS_COLORS[s.name] ?? "#94a3b8" }} />
+                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: STATUS_COLORS[s.name] ?? "var(--muted-foreground)" }} />
                             <span className="text-xs capitalize text-muted-foreground">{statusLabel(s.name)}</span>
                             <span className="ml-auto text-sm font-semibold">{s.value}</span>
                         </div>

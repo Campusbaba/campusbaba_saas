@@ -109,7 +109,7 @@ export default function ExamsPage() {
     return (
         <>
             <Header title={t("common.pages.exams")} />
-            <main className="p-5 space-y-4">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
                 <div className="flex items-center justify-between">
                     <div><h2 className="text-base font-semibold">{t("exams.allExams")}</h2><p className="text-sm text-muted-foreground">{pagination?.totalItems ?? 0} {t("common.fields.total")}</p></div>
                     <Button onClick={openAdd}><Plus size={15} className="mr-1" />{t("exams.addExam")}</Button>

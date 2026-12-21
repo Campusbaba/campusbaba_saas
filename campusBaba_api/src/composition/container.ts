@@ -15,18 +15,15 @@ import {
 } from "../ports";
 import { LocalFsStorageAdapter } from "../infrastructure/storage/local-fs.adapter";
 import { S3CompatibleStorageAdapter } from "../infrastructure/storage/r2.adapter";
-import {
-  ConsoleSmsAdapter,
-  BulkSmsBdAdapter,
-  AlphaSmsAdapter,
-  SslWirelessSmsAdapter,
-} from "../infrastructure/sms/sms.adapters";
+import { createSmsAdapter } from "../infrastructure/sms/sms.adapters";
+import { createPdfAdapter } from "../infrastructure/pdf/pdf.adapters";
+import { ResendEmailAdapter } from "../infrastructure/email/email.adapters";
 import { BangladeshiPaymentGatewayAdapter } from "../infrastructure/payments/payment.adapters";
+import { BkashTokenizedGatewayAdapter, SslCommerzGatewayAdapter } from "../infrastructure/payments/gateways";
 import { ProviderResolver } from "../infrastructure/security/ProviderResolver";
 import {
   MemoryCacheAdapter,
   InlineQueueAdapter,
-  NotoBengaliPdfAdapter,
   AppendOnlyAuditAdapter,
   SystemClockAdapter,
   UuidV7GeneratorAdapter,
@@ -41,6 +38,12 @@ import { FileStorageService } from "../application/services/FileStorageService";
 import { BangladeshModulesService } from "../application/services/BangladeshModulesService";
 import { GovernanceControlService } from "../application/services/GovernanceControlService";
 import { BillingService } from "../application/services/BillingService";
+import { DurabilityService } from "../application/services/DurabilityService";
+import { PlatformAuthService } from "../application/services/PlatformAuthService";
+import { PlatformApprovalService } from "../application/services/PlatformApprovalService";
+import { createPersistence } from "../infrastructure/persistence/createPersistence";
+import { superAdminDurableCollection } from "../masterModels/SuperAdmin";
+import { globalNoticeDurableCollection } from "../masterModels/GlobalNotice";
 
 export interface AppContainer {
   readonly config: AppConfig;
@@ -64,6 +67,9 @@ export interface AppContainer {
   readonly bdModules: BangladeshModulesService;
   readonly governance: GovernanceControlService;
   readonly billing: BillingService;
+  readonly durability: DurabilityService;
+  readonly platformAuth: PlatformAuthService;
+  readonly approvals: PlatformApprovalService;
 }
 
 /**
@@ -92,39 +98,52 @@ export function createContainer(cfg: AppConfig = defaultConfig): AppContainer {
     });
   }
 
-  // 2. SmsPort selection (console | bulksmsbd | alpha | ssl_wireless)
-  let sms: SmsPort;
-  const senderId = cfg.env.SMS_SENDER_ID || "CAMPUSBABA";
-  switch (cfg.drivers.sms) {
-    case "bulksmsbd":
-      sms = new BulkSmsBdAdapter(senderId);
-      break;
-    case "alpha":
-      sms = new AlphaSmsAdapter(senderId);
-      break;
-    case "ssl_wireless":
-      sms = new SslWirelessSmsAdapter(senderId);
-      break;
-    default:
-      sms = new ConsoleSmsAdapter(senderId);
-      break;
-  }
+  // 2. SmsPort selection (console | bulksmsbd | alpha | ssl_wireless) — real HTTP gateways
+  const sms: SmsPort = createSmsAdapter(cfg.drivers.sms, {
+    senderId: cfg.env.SMS_SENDER_ID || "CAMPUSBABA",
+    apiKey: cfg.env.SMS_API_KEY,
+    quiet: cfg.app.nodeEnv === "test",
+  });
 
-  // 3. PaymentGatewayPort instances
-  const allGatewayCodes: ("manual" | "sslcommerz" | "bkash" | "nagad" | "aamarpay")[] = [
-    "manual",
-    "sslcommerz",
-    "bkash",
-    "nagad",
-    "aamarpay",
+  // 3. PaymentGatewayPort instances.
+  //    - manual: accountant-verified TrxID (always available)
+  //    - bkash / sslcommerz: real gateways when merchant credentials are configured
+  //    - anything else: simulated stand-in outside production only (never registered in production)
+  const isProd = cfg.app.nodeEnv === "production";
+  const paymentGatewayList: PaymentGatewayPort[] = [
+    new BangladeshiPaymentGatewayAdapter({ gatewayCode: "manual", signingSecret: `${cfg.auth.accessSecret}:manual` }),
   ];
-  const paymentGatewayList = allGatewayCodes.map(
-    (code) =>
-      new BangladeshiPaymentGatewayAdapter({
-        gatewayCode: code,
-        signingSecret: `${cfg.auth.accessSecret}:${code}`,
-      })
-  );
+  const sslIpnUrl = `${cfg.publicUrls.api}/api/v1/public/payments/sslcommerz/ipn`;
+  for (const code of cfg.drivers.payments) {
+    if (code === "manual") continue;
+    if (code === "bkash" && cfg.env.BKASH_APP_KEY && cfg.env.BKASH_USERNAME) {
+      paymentGatewayList.push(
+        new BkashTokenizedGatewayAdapter({
+          baseUrl: cfg.env.BKASH_BASE_URL,
+          appKey: cfg.env.BKASH_APP_KEY,
+          appSecret: cfg.env.BKASH_APP_SECRET,
+          username: cfg.env.BKASH_USERNAME,
+          password: cfg.env.BKASH_PASSWORD,
+        })
+      );
+    } else if (code === "sslcommerz" && cfg.env.SSLCOMMERZ_STORE_ID) {
+      paymentGatewayList.push(
+        new SslCommerzGatewayAdapter({
+          storeId: cfg.env.SSLCOMMERZ_STORE_ID,
+          storePassword: cfg.env.SSLCOMMERZ_STORE_PASS,
+          sandbox: cfg.env.SSLCOMMERZ_SANDBOX === "true",
+          ipnUrl: sslIpnUrl,
+        })
+      );
+    } else if (!isProd && ["bkash", "nagad", "sslcommerz", "aamarpay"].includes(code)) {
+      paymentGatewayList.push(
+        new BangladeshiPaymentGatewayAdapter({
+          gatewayCode: code as "bkash" | "nagad" | "sslcommerz" | "aamarpay",
+          signingSecret: `${cfg.auth.accessSecret}:${code}`,
+        })
+      );
+    }
+  }
   const paymentGateways = new Map<string, PaymentGatewayPort>(
     paymentGatewayList.map((g) => [g.gatewayCode, g])
   );
@@ -134,13 +153,17 @@ export function createContainer(cfg: AppConfig = defaultConfig): AppContainer {
     encryptionKey: cfg.auth.encryptionKey,
     defaultSms: sms,
     defaultPaymentGateways: paymentGatewayList,
+    gatewayDefaults: { bkashBaseUrl: cfg.env.BKASH_BASE_URL, sslcommerzIpnUrl: sslIpnUrl },
   });
 
   // 5. System Ports
   const cache = new MemoryCacheAdapter();
   const queue = new InlineQueueAdapter();
-  const pdf = new NotoBengaliPdfAdapter();
-  const email = new ConsoleEmailAdapter();
+  const pdf = createPdfAdapter(cfg.drivers.pdf, cfg.integrations.gotenbergUrl);
+  const email =
+    cfg.drivers.email === "resend"
+      ? new ResendEmailAdapter(cfg.integrations.resendApiKey, cfg.integrations.emailFrom)
+      : new ConsoleEmailAdapter();
   const push = new ConsolePushAdapter();
   const scanner = new NoopScanAdapter();
   const clock = new SystemClockAdapter();
@@ -195,6 +218,39 @@ export function createContainer(cfg: AppConfig = defaultConfig): AppContainer {
     initialMaxUploadBytes: cfg.storage.maxUploadBytes,
   });
 
+  const billing = new BillingService({ audit, idGen: idGenerator, clock, platformSaas });
+
+  const platformAuth = new PlatformAuthService({
+    audit,
+    platformSecret: cfg.auth.platformSecret,
+    encryptionKey: cfg.auth.encryptionKey,
+    mfaRequired: () => cfg.app.nodeEnv === "production" || governance.getPlatformPolicy().requirePlatformMfa,
+  });
+  const approvals = new PlatformApprovalService({ audit });
+  approvals.registerExecutor("tenant.purge", async (req, approverId) =>
+    platformSaas.verifyAndPurgeTenant(req.targetId, approverId, {
+      forceBypassRetentionWindow: req.payload.force === true,
+    })
+  );
+
+  // 7. Durable persistence (PostgreSQL / PGlite with FORCE RLS)
+  const durability = new DurabilityService({
+    persistence: createPersistence(cfg.database),
+    rlsStore,
+    audit,
+    listTenantKeys: () => platformSaas.listAllTenants().map((t) => t.subdomain),
+  });
+  durability.register(
+    ...platformSaas.durableCollections(),
+    ...billing.durableCollections(),
+    ...governance.durableCollections(),
+    ...invitationAuth.durableCollections(),
+    ...providerResolver.durableCollections(),
+    ...approvals.durableCollections(),
+    superAdminDurableCollection,
+    globalNoticeDurableCollection
+  );
+
   return Object.freeze({
     config: cfg,
     storage,
@@ -216,7 +272,10 @@ export function createContainer(cfg: AppConfig = defaultConfig): AppContainer {
     fileStorage,
     bdModules,
     governance,
-    billing: new BillingService({ audit, idGen: idGenerator, clock, platformSaas }),
+    billing,
+    durability,
+    platformAuth,
+    approvals,
   });
 }
 

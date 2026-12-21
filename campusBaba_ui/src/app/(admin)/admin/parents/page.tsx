@@ -90,7 +90,7 @@ export default function ParentsPage() {
     const columns: ColumnDef<Parent, unknown>[] = [
         {
             id: "parentId", accessorKey: "parentId", header: t("parents.parentId"),
-            cell: ({ getValue }) => <span className="font-mono text-xs bg-violet-50 text-violet-700 px-2 py-0.5 rounded">{String(getValue() ?? "—")}</span>
+            cell: ({ getValue }) => <span className="font-mono text-xs bg-primary-soft text-primary px-2 py-0.5 rounded">{String(getValue() ?? "—")}</span>
         },
         {
             id: "name", header: t("parents.name"), accessorFn: r => `${r.firstName} ${r.lastName}`,
@@ -105,7 +105,7 @@ export default function ParentsPage() {
     return (
         <>
             <Header title={t("common.pages.parents")} />
-            <main className="p-5 space-y-4">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
                 <div className="flex items-center justify-between">
                     <div><h2 className="text-base font-semibold">{t("parents.allParents")}</h2><p className="text-sm text-muted-foreground">{pagination?.totalItems ?? 0} {t("common.fields.total")}</p></div>
                     <Button onClick={openAdd}><Plus size={15} className="mr-1" />{t("parents.addParent")}</Button>

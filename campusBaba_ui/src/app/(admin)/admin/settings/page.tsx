@@ -384,10 +384,10 @@ export default function AdminGovernanceSettingsPage() {
   return (
     <>
       <Header title="Access, Security & Module Control Center" />
-      <main className="p-5 space-y-6">
+      <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-xl border border-border bg-card">
           <div className="flex items-start gap-3">
-            <div className="h-10 w-10 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+            <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
               <ShieldCheck size={22} />
             </div>
             <div>
@@ -452,7 +452,7 @@ export default function AdminGovernanceSettingsPage() {
         </div>
 
         {statusBanner && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-green-500/10 border border-green-500/30 text-green-700 text-sm font-medium">
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-success/10 border border-success/30 text-success text-sm font-medium">
             <CheckCircle2 size={16} />
             <span>{statusBanner}</span>
           </div>
@@ -463,7 +463,7 @@ export default function AdminGovernanceSettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Crown size={18} className="text-amber-500" />
+                <Crown size={18} className="text-warning" />
                 Organization SuperAdmin (Master) &amp; Admins
               </CardTitle>
               <p className="text-xs text-muted-foreground">
@@ -504,7 +504,7 @@ export default function AdminGovernanceSettingsPage() {
                       onClick={() => setSelectedRole(r.key)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all flex items-center gap-2 ${
                         active
-                          ? "bg-blue-600 text-white border-blue-600"
+                          ? "bg-primary text-white border-primary"
                           : "bg-muted/40 hover:bg-muted border-border"
                       }`}
                     >
@@ -513,7 +513,7 @@ export default function AdminGovernanceSettingsPage() {
                         className={`px-1.5 py-0.2 rounded-full text-[10px] ${
                           active
                             ? "bg-white/20 text-white"
-                            : "bg-blue-500/10 text-blue-600"
+                            : "bg-primary/10 text-primary"
                         }`}
                       >
                         {count}
@@ -533,7 +533,7 @@ export default function AdminGovernanceSettingsPage() {
                       key={perm.code}
                       className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
                         checked
-                          ? "border-blue-500/50 bg-blue-500/5"
+                          ? "border-primary/50 bg-primary/5"
                           : "border-border hover:bg-muted/30"
                       }`}
                     >
@@ -591,7 +591,7 @@ export default function AdminGovernanceSettingsPage() {
                       key={f.key}
                       className={`flex items-start justify-between gap-3 p-3.5 rounded-xl border cursor-pointer ${
                         enabled
-                          ? "border-blue-500/40 bg-blue-500/5"
+                          ? "border-primary/40 bg-primary/5"
                           : "border-border opacity-75"
                       }`}
                     >
@@ -631,7 +631,7 @@ export default function AdminGovernanceSettingsPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-sm">
-                    <Lock size={16} className="text-blue-600" />
+                    <Lock size={16} className="text-primary" />
                     Access & Verification Locks
                   </CardTitle>
                 </CardHeader>
@@ -894,11 +894,11 @@ export default function AdminGovernanceSettingsPage() {
               </div>
 
               {/* Interactive 5.00 GPA & 4th-Subject Live Simulator & Bangla Marksheet PDF Tester */}
-              <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-4 space-y-4">
+              <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="text-sm font-bold flex items-center gap-2">
-                      <Calculator size={16} className="text-blue-600" />
+                      <Calculator size={16} className="text-primary" />
                       Interactive 5.00 GPA &amp; 4th-Subject Bonus Live Calculator
                     </h3>
                     <p className="text-xs text-muted-foreground">
@@ -910,7 +910,7 @@ export default function AdminGovernanceSettingsPage() {
                     size="sm"
                     onClick={handleDownloadSampleMarksheetPdf}
                     disabled={downloadingPdf}
-                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                    className="bg-primary hover:bg-primary text-white"
                   >
                     <FileDown size={14} className="mr-1.5" />
                     {downloadingPdf
@@ -932,7 +932,7 @@ export default function AdminGovernanceSettingsPage() {
                     <span className="text-[11px] text-muted-foreground">
                       4th-Subject Bonus Points
                     </span>
-                    <p className="text-xl font-extrabold font-mono text-emerald-600">
+                    <p className="text-xl font-extrabold font-mono text-success">
                       +{fourthBonus.toFixed(2)} GP
                     </p>
                   </div>
@@ -942,7 +942,7 @@ export default function AdminGovernanceSettingsPage() {
                     </span>
                     <p
                       className={`text-xl font-extrabold font-mono ${
-                        finalSimGpa > 0 ? "text-blue-600" : "text-rose-600"
+                        finalSimGpa > 0 ? "text-primary" : "text-danger"
                       }`}
                     >
                       {finalSimGpa.toFixed(2)} ({finalSimGpa >= 5 ? "A+" : finalSimGpa >= 4 ? "A" : finalSimGpa >= 3.5 ? "A-" : finalSimGpa >= 3 ? "B" : finalSimGpa >= 2 ? "C" : finalSimGpa >= 1 ? "D" : "F"})
@@ -956,8 +956,8 @@ export default function AdminGovernanceSettingsPage() {
                       <Badge
                         className={
                           finalSimGpa > 0
-                            ? "bg-emerald-600 text-white"
-                            : "bg-rose-600 text-white"
+                            ? "bg-success text-white"
+                            : "bg-danger text-white"
                         }
                       >
                         {finalSimGpa > 0
@@ -1027,7 +1027,7 @@ export default function AdminGovernanceSettingsPage() {
                           <TableCell className="py-2 font-mono font-bold">
                             {sub.gp.toFixed(2)}
                             {sub.isFourthSubject && gradingScheme.enableFourthSubjectBonus && (
-                              <span className="ml-2 text-[10px] text-emerald-600">
+                              <span className="ml-2 text-[10px] text-success">
                                 (Bonus: +{Math.max(0, sub.gp - gradingScheme.fourthSubjectDeduction).toFixed(2)})
                               </span>
                             )}
@@ -1047,7 +1047,7 @@ export default function AdminGovernanceSettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Sparkles size={16} className="text-blue-600" />
+                <Sparkles size={16} className="text-primary" />
                 Configure Gateway Credentials (AES-256-GCM Encrypted)
               </CardTitle>
               <p className="text-xs text-muted-foreground">

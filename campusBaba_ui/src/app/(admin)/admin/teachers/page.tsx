@@ -128,7 +128,7 @@ export default function TeachersPage() {
     const columns: ColumnDef<Teacher, unknown>[] = [
         {
             id: "teacherId", accessorKey: "teacherId", header: t("teachers.teacherId"),
-            cell: ({ getValue }) => <span className="font-mono text-xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">{String(getValue() ?? "—")}</span>
+            cell: ({ getValue }) => <span className="font-mono text-xs bg-success-bg text-success px-2 py-0.5 rounded">{String(getValue() ?? "—")}</span>
         },
         {
             id: "name", header: t("teachers.name"), accessorFn: r => `${r.firstName ?? ""} ${r.lastName ?? ""}`.trim() || "—",
@@ -151,7 +151,7 @@ export default function TeachersPage() {
     return (
         <>
             <Header title={t("common.pages.teachers")} />
-            <main className="p-5 space-y-4">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
                 <div className="flex items-center justify-between">
                     <div><h2 className="text-base font-semibold">{t("teachers.allTeachers")}</h2><p className="text-sm text-muted-foreground">{pagination?.totalItems ?? 0} {t("teachers.total")}</p></div>
                     <Button onClick={openAdd}><Plus size={15} className="mr-1" />{t("teachers.addTeacher")}</Button>

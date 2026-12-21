@@ -7,6 +7,23 @@ import {
   createPaginationResult,
 } from "../utils/pagination";
 import { container } from "../composition/container";
+import { resolveScope, assertStudentAccess, assertStaff } from "../middlewares/accessScope";
+import { auditTenant, refId } from "./controllerContext";
+
+/** Fields a teacher/guardian/student may see about a student (no fees, no guardian contact for teachers). */
+const LIMITED_STUDENT_FIELDS = [
+  "_id", "id", "studentId", "firstName", "lastName", "name", "classRoomId", "rollNumber", "section",
+  "status", "photoUrl", "gender", "dateOfBirth", "bloodGroup", "batchId", "parentId", "email", "phone",
+];
+function limitStudent(s: any): any {
+  if (!s) return s;
+  const out: any = {};
+  for (const k of LIMITED_STUDENT_FIELDS) if (s[k] !== undefined) out[k] = s[k];
+  return out;
+}
+
+/** Fields a non-admin may never write on a student record. */
+const PROTECTED_STUDENT_FIELDS = ["studentId", "tenant_id", "_id", "id", "createdAt"];
 
 export const createStudent = asyncHandler(
   async (req: Request, res: Response) => {
@@ -87,7 +104,11 @@ export const getAllStudents = asyncHandler(
     const { page, limit, sortBy, sortOrder } = getPaginationParams(req.query);
     const { status, classRoomId, search } = req.query;
 
+    const scope = resolveScope(req);
     const filter: any = {};
+    if (!scope.all && !(scope.role === "teacher" && !scope.teacherAssigned)) {
+      filter._id = { $in: Array.from(scope.studentIds) };
+    }
     if (status) filter.status = status;
     if (classRoomId) filter.classRoomId = classRoomId;
     if (search) {
@@ -113,7 +134,8 @@ export const getAllStudents = asyncHandler(
       Student.countDocuments(filter),
     ]);
 
-    const result = createPaginationResult(students, total, page, limit);
+    const visible = scope.all ? students : students.map(limitStudent);
+    const result = createPaginationResult(visible, total, page, limit);
 
     res.status(200).json({
       success: true,
@@ -124,6 +146,8 @@ export const getAllStudents = asyncHandler(
 
 export const getStudentById = asyncHandler(
   async (req: Request, res: Response) => {
+    const scope = resolveScope(req);
+    assertStudentAccess(scope, req.params.id);
     const student = await Student.findById(req.params.id)
       .populate("parentId", "firstName lastName email phone relationship")
       .populate("classRoomId", "name roomNumber departmentId courseId");
@@ -134,7 +158,7 @@ export const getStudentById = asyncHandler(
 
     res.status(200).json({
       success: true,
-      data: student,
+      data: scope.all ? student : limitStudent(student),
     });
   }
 );
@@ -167,10 +191,36 @@ export const updateStudent = asyncHandler(
       }
     }
 
-    const student = await Student.findByIdAndUpdate(req.params.id, req.body, {
+    const patch: any = { ...req.body };
+    for (const k of PROTECTED_STUDENT_FIELDS) delete patch[k];
+
+    // Class transfer: check capacity of the new class and move the enrollment counter.
+    const fromClass = refId(existing.classRoomId) || "";
+    const toClass = patch.classRoomId !== undefined ? String(patch.classRoomId || "") : fromClass;
+    if (toClass && toClass !== fromClass) {
+      const target = await ClassRoom.findById(toClass);
+      if (!target) throw new AppError(400, "Target classroom not found");
+      if (target.currentEnrollment >= target.capacity) {
+        throw new AppError(400, `Classroom '${target.name}' has reached maximum capacity (${target.capacity})`);
+      }
+    }
+
+    const student = await Student.findByIdAndUpdate(req.params.id, patch, {
       new: true,
       runValidators: true,
     });
+
+    if (toClass !== fromClass) {
+      if (fromClass) await ClassRoom.findByIdAndUpdate(fromClass, { $inc: { currentEnrollment: -1 } });
+      if (toClass) await ClassRoom.findByIdAndUpdate(toClass, { $inc: { currentEnrollment: 1 } });
+      await auditTenant(req, "student.transferred", "Student", req.params.id, { fromClass, toClass });
+    }
+    if (patch.status && patch.status !== existing.status) {
+      await auditTenant(req, "student.status_changed", "Student", req.params.id, {
+        from: existing.status,
+        to: patch.status,
+      });
+    }
 
     res.status(200).json({
       success: true,
@@ -189,10 +239,14 @@ export const deleteStudent = asyncHandler(
     }
 
     if (student.classRoomId) {
-      await ClassRoom.findByIdAndUpdate(student.classRoomId, {
+      await ClassRoom.findByIdAndUpdate(refId(student.classRoomId), {
         $inc: { currentEnrollment: -1 },
       });
     }
+    await auditTenant(req, "student.deleted", "Student", req.params.id, {
+      studentId: student.studentId,
+      name: [student.firstName, student.lastName].filter(Boolean).join(" "),
+    });
 
     res.status(200).json({
       success: true,
@@ -202,7 +256,8 @@ export const deleteStudent = asyncHandler(
 );
 
 export const getStudentStats = asyncHandler(
-  async (_req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
+    assertStaff(resolveScope(req));
     const stats = await Student.aggregate([
       {
         $group: {

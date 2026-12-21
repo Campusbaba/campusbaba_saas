@@ -100,7 +100,7 @@ export default function MyChildrenPage() {
     return (
         <>
             <Header title={t("parentPortal.children.title")} />
-            <main className="p-5 space-y-4">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
                 <h2 className="text-base font-semibold text-foreground">
                     {childrenLoading ? t("parentPortal.children.loading") : t("parentPortal.children.childCount", { count: children.length })}
                 </h2>

@@ -1,9 +1,31 @@
+import { DurableCollection } from "../../ports/PersistencePort";
+import { mapCollection, singletonCollection } from "../../shared/durableMap";
 import {
   PERMISSIONS,
   PermissionCode,
   DEFAULT_ROLE_PERMISSIONS,
   TenantRoleCode,
+  ALL_TENANT_PERMISSIONS,
 } from "../../domain/rbac/Permissions";
+
+/**
+ * Permissions introduced after a matrix was saved are granted to each role per the
+ * current defaults; permissions an admin deliberately removed stay removed.
+ */
+function mergeNewPermissions(
+  matrix: Record<string, PermissionCode[]>,
+  knownPermissions?: string[]
+): Record<string, PermissionCode[]> {
+  const known = new Set(knownPermissions || []);
+  const introduced = ALL_TENANT_PERMISSIONS.filter((p) => !known.has(p));
+  const out: Record<string, PermissionCode[]> = {};
+  for (const [role, perms] of Object.entries(matrix)) {
+    const defaults = DEFAULT_ROLE_PERMISSIONS[role as TenantRoleCode] || [];
+    const additions = introduced.filter((p) => defaults.includes(p) && !perms.includes(p));
+    out[role] = [...perms, ...additions];
+  }
+  return out;
+}
 import { AuditPort } from "../../ports";
 import { ProviderResolver } from "../../infrastructure/security/ProviderResolver";
 import { BD_BOARD_GRADE_BANDS, GradeBand } from "../../domain/grading/BangladeshGradingPolicy";
@@ -25,6 +47,8 @@ export interface PlatformSecurityPolicy {
   defaultSmsSenderId: string;
   enabledPaymentGateways: ("manual" | "bkash" | "nagad" | "rocket" | "sslcommerz" | "aamarpay")[];
   autoActivateStudentOnPayment: boolean;
+  /** Platform staff must enrol TOTP MFA (always enforced in production). */
+  requirePlatformMfa: boolean;
 }
 
 export interface TenantFeatureFlags {
@@ -101,36 +125,53 @@ export class GovernanceControlService {
       defaultSmsSenderId: "CAMPUSBABA",
       enabledPaymentGateways: ["manual", "bkash", "nagad", "sslcommerz", "aamarpay"],
       autoActivateStudentOnPayment: true,
+      requirePlatformMfa: false,
     };
 
-    this.defaultRoleMatrix = {
-      admin: [...DEFAULT_ROLE_PERMISSIONS.admin],
-      employee: [...DEFAULT_ROLE_PERMISSIONS.employee],
-      teacher: [...DEFAULT_ROLE_PERMISSIONS.teacher],
-      student: [...DEFAULT_ROLE_PERMISSIONS.student],
-      parent: [...DEFAULT_ROLE_PERMISSIONS.parent],
-      accountant: [
-        PERMISSIONS.STUDENTS_READ,
-        PERMISSIONS.PAYMENTS_READ,
-        PERMISSIONS.PAYMENTS_WRITE,
-        PERMISSIONS.PAYMENTS_VERIFY_TRX,
-        PERMISSIONS.EXPENSES_READ,
-        PERMISSIONS.EXPENSES_WRITE,
-        PERMISSIONS.EXPENSES_APPROVE,
-        PERMISSIONS.REPORTS_FINANCIAL_READ,
-      ],
-      librarian: [
-        PERMISSIONS.STUDENTS_READ,
-        PERMISSIONS.TEACHERS_READ,
-        PERMISSIONS.LIBRARY_READ,
-        PERMISSIONS.LIBRARY_WRITE,
-      ],
-    };
+    this.defaultRoleMatrix = Object.fromEntries(
+      Object.entries(DEFAULT_ROLE_PERMISSIONS).map(([role, perms]) => [role, [...perms]])
+    );
   }
 
   // ---------------------------------------------------------------------------
   // 1. Platform-Wide Security & Access Policy (SuperAdmin RMS)
   // ---------------------------------------------------------------------------
+  durableCollections(): DurableCollection[] {
+    return [
+      singletonCollection(
+        "governance.platform_policy",
+        () => this.platformPolicy,
+        (v) => (this.platformPolicy = { ...this.platformPolicy, ...(v as PlatformSecurityPolicy) })
+      ),
+      singletonCollection(
+        "governance.default_role_matrix",
+        () => ({ matrix: this.defaultRoleMatrix, knownPermissions: ALL_TENANT_PERMISSIONS }),
+        (v: any) => {
+          const matrix = (v?.matrix ?? v) as Record<string, PermissionCode[]>;
+          this.defaultRoleMatrix = {
+            ...this.defaultRoleMatrix,
+            ...mergeNewPermissions(matrix, v?.knownPermissions),
+          };
+        }
+      ),
+      {
+        name: "governance.tenant_configs",
+        snapshot: () =>
+          Array.from(this.tenantConfigs.entries()).map(
+            ([k, cfg]) => [k, { ...cfg, knownPermissions: ALL_TENANT_PERMISSIONS }] as [string, unknown]
+          ),
+        restore: (entries: Array<[string, unknown]>) => {
+          this.tenantConfigs.clear();
+          for (const [k, raw] of entries) {
+            const { knownPermissions, ...cfg } = raw as any;
+            cfg.rolePermissions = mergeNewPermissions(cfg.rolePermissions || {}, knownPermissions);
+            this.tenantConfigs.set(k, cfg as TenantGovernanceConfig);
+          }
+        },
+      },
+    ];
+  }
+
   getPlatformPolicy(): PlatformSecurityPolicy {
     return { ...this.platformPolicy };
   }
@@ -139,10 +180,24 @@ export class GovernanceControlService {
     patch: Partial<PlatformSecurityPolicy>,
     actorAdminId: string
   ): Promise<PlatformSecurityPolicy> {
+    // Only known policy keys with matching value types are accepted (no mass assignment).
+    const accepted: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(patch || {})) {
+      const current = (this.platformPolicy as any)[k];
+      if (current === undefined) continue;
+      if (Array.isArray(current) ? !Array.isArray(v) : typeof v !== typeof current) {
+        throw new Error(`Invalid value for policy '${k}'`);
+      }
+      accepted[k] = v;
+    }
+    if (accepted.loginRateLimitPerMin !== undefined && Number(accepted.loginRateLimitPerMin) < 1) {
+      throw new Error("loginRateLimitPerMin must be at least 1");
+    }
     this.platformPolicy = {
       ...this.platformPolicy,
-      ...patch,
+      ...(accepted as Partial<PlatformSecurityPolicy>),
     };
+    patch = accepted as Partial<PlatformSecurityPolicy>;
 
     await this.deps.audit.record({
       actorUserId: actorAdminId,

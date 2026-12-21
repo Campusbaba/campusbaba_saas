@@ -20,7 +20,14 @@ import {
   Moon,
   ShieldCheck,
   Table2,
+  Users,
+  CheckCheck,
+  KeyRound,
+  TrendingUp,
+  HeartPulse,
+  LifeBuoy,
 } from "lucide-react";
+import { getMe, logoutSuperAdmin, type PlatformSession } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -32,48 +39,98 @@ const navItems = [
     name: "BI Overview",
     href: "/dashboard",
     icon: LayoutDashboard,
+    perm: "platform:dashboard:read",
     section: "operations",
   },
   {
     name: "BI Ledger",
     href: "/dashboard/bi-ledger",
     icon: Table2,
+    perm: "platform:billing:read",
+    section: "operations",
+  },
+  {
+    name: "Revenue & Dunning",
+    href: "/dashboard/revenue",
+    icon: TrendingUp,
+    perm: "platform:billing:read",
+    section: "operations",
+  },
+  {
+    name: "Tenant Health",
+    href: "/dashboard/health",
+    icon: HeartPulse,
+    perm: "platform:tenants:read",
+    section: "operations",
+  },
+  {
+    name: "Support Inbox",
+    href: "/dashboard/support",
+    icon: LifeBuoy,
+    perm: "platform:support:manage",
     section: "operations",
   },
   {
     name: "Organizations",
     href: "/dashboard/organizations",
     icon: Building2,
+    perm: "platform:tenants:read",
     section: "operations",
   },
   {
     name: "Provision Org",
     href: "/dashboard/provision",
     icon: PlusCircle,
+    perm: "platform:tenants:provision",
     section: "operations",
   },
   {
     name: "Plans & Splits",
     href: "/dashboard/billing",
     icon: CreditCard,
+    perm: "platform:billing:read",
     section: "governance",
   },
   {
     name: "Global Broadcasts",
     href: "/dashboard/notices",
     icon: Megaphone,
+    perm: "platform:notices:manage",
     section: "governance",
   },
   {
     name: "Audit Ledger",
     href: "/dashboard/audit-log",
     icon: ClipboardList,
+    perm: "platform:audit:read",
     section: "governance",
   },
   {
     name: "Control Plane",
     href: "/dashboard/settings",
     icon: Settings,
+    perm: "platform:tenants:read",
+    section: "governance",
+  },
+  {
+    name: "Approvals",
+    href: "/dashboard/approvals",
+    icon: CheckCheck,
+    perm: "platform:tenants:read",
+    section: "governance",
+  },
+  {
+    name: "Staff & Roles",
+    href: "/dashboard/staff",
+    icon: Users,
+    perm: "platform:staff:manage",
+    section: "governance",
+  },
+  {
+    name: "Account Security",
+    href: "/account/security",
+    icon: KeyRound,
+    perm: null,
     section: "governance",
   },
 ];
@@ -88,6 +145,7 @@ export default function DashboardLayout({
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [session, setSession] = useState<PlatformSession | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -96,17 +154,26 @@ export default function DashboardLayout({
       const size = Math.min(22, Math.max(12, Number(savedFontSize) || 16));
       document.documentElement.style.fontSize = `${size}px`;
     }
-    const token = localStorage.getItem("superadmin_token");
-    if (!token) {
-      router.push("/");
-    }
+    // The httpOnly session cookie is validated by the API; a 401 sends the user back to sign-in.
+    getMe()
+      .then((r) => {
+        if (r.data.restricted) router.push("/account/security");
+        else setSession(r.data);
+      })
+      .catch(() => router.push("/"));
   }, [router]);
 
-  if (!mounted) return null;
+  if (!mounted || !session) return null;
 
-  const handleLogout = () => {
-    localStorage.removeItem("superadmin_token");
-    router.push("/");
+  const can = (perm: string | null) => !perm || session.permissions.includes(perm);
+  const visibleNav = navItems.filter((item) => can(item.perm));
+
+  const handleLogout = async () => {
+    try {
+      await logoutSuperAdmin();
+    } finally {
+      router.push("/");
+    }
   };
 
   const getCurrentTitle = () => {
@@ -128,8 +195,8 @@ export default function DashboardLayout({
     });
   };
 
-  const opsNav = navItems.filter((item) => item.section === "operations");
-  const govNav = navItems.filter((item) => item.section === "governance");
+  const opsNav = visibleNav.filter((item) => item.section === "operations");
+  const govNav = visibleNav.filter((item) => item.section === "governance");
   const breadcrumbs = getBreadcrumbs();
 
   return (
@@ -336,7 +403,12 @@ export default function DashboardLayout({
               className="h-8 px-2.5 font-mono text-[11px] flex items-center gap-1.5 border-border"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
-              ROOT SUPERADMIN
+              {session.admin.role.toUpperCase()}
+              {!session.admin.mfaEnabled && (
+                <span className="text-destructive" title="Two-factor authentication is not enabled">
+                  · NO MFA
+                </span>
+              )}
             </Badge>
 
             <Link href="/dashboard/settings">

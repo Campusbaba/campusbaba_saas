@@ -1,3 +1,4 @@
+import "./setup-env";
 import assert from "assert";
 import fs from "fs";
 import path from "path";
@@ -5,9 +6,10 @@ import http from "http";
 import jwt from "jsonwebtoken";
 
 import app, { isAllowedCorsOrigin } from "../src/app";
+import { container as appContainer } from "../src/composition/container";
 import { parseEnv, buildConfig } from "../src/config";
 import { createContainer } from "../src/composition/container";
-import { verifyRlsPoliciesOnMigration } from "../scripts/verify-rls";
+import { verifyRlsPoliciesOnMigration, readAllMigrationSql } from "../scripts/verify-rls";
 import { runEnvAndBoundaryChecks } from "../scripts/check-env-and-boundaries";
 import { RlsTenantStore } from "../src/infrastructure/persistence/postgres/rlsTransaction";
 import { LocalFsStorageAdapter } from "../src/infrastructure/storage/local-fs.adapter";
@@ -126,6 +128,7 @@ function httpRequest(
 }
 
 async function main() {
+  await appContainer.durability.start({ flushIntervalMs: 0 });
   console.log("=================================================================");
   console.log("🚀 Running CampusBaba SaaS Refurbishment Complete Test Suite");
   console.log("=================================================================\n");
@@ -135,13 +138,9 @@ async function main() {
   // ---------------------------------------------------------------------------
   await runTest(
     "CI-Gates",
-    "All 37 tenant tables in 0001_initial_rls_schema.sql enforce tenant_id NOT NULL + ENABLE/FORCE RLS + USING/WITH CHECK policy",
+    "Every tenant table across all relational migrations enforces tenant_id NOT NULL + ENABLE/FORCE RLS + USING/WITH CHECK policy",
     () => {
-      const sqlPath = path.resolve(
-        __dirname,
-        "../src/infrastructure/persistence/postgres/migrations/0001_initial_rls_schema.sql"
-      );
-      const sql = fs.readFileSync(sqlPath, "utf8");
+      const sql = readAllMigrationSql();
       const check = verifyRlsPoliciesOnMigration(sql);
       assert.strictEqual(
         check.passed,
@@ -490,11 +489,22 @@ async function main() {
   // ---------------------------------------------------------------------------
   // SUITE 4: SmsPort Contract Tests (console, bulksmsbd, alpha, ssl_wireless)
   // ---------------------------------------------------------------------------
+  // Real gateway adapters run against a fake HTTP layer that answers like each provider's API.
+  const smsCalls: Array<{ url: string; init?: any }> = [];
+  const fakeGatewayFetch = async (url: string, init?: any) => {
+    smsCalls.push({ url, init });
+    let body: any = {};
+    if (url.includes("bulksmsbd.net")) body = { response_code: 202, message_id: `B-${smsCalls.length}` };
+    else if (url.includes("sms.net.bd")) body = { error: 0, data: { request_id: `A-${smsCalls.length}` } };
+    else if (url.includes("sslwireless")) body = { status: "SUCCESS", smsinfo: [{ reference_id: `S-${smsCalls.length}` }] };
+    return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
+  };
+  const gatewayOpts = { senderId: "CAMPUSBABA", apiKey: "test-key", fetchImpl: fakeGatewayFetch };
   const smsAdapters: SmsPort[] = [
-    new ConsoleSmsAdapter("CAMPUSBABA"),
-    new BulkSmsBdAdapter("CAMPUSBABA"),
-    new AlphaSmsAdapter("CAMPUSBABA"),
-    new SslWirelessSmsAdapter("CAMPUSBABA"),
+    new ConsoleSmsAdapter({ senderId: "CAMPUSBABA", quiet: true }),
+    new BulkSmsBdAdapter(gatewayOpts),
+    new AlphaSmsAdapter(gatewayOpts),
+    new SslWirelessSmsAdapter(gatewayOpts),
   ];
 
   for (const smsAdapter of smsAdapters) {
@@ -883,6 +893,16 @@ async function main() {
   const { container: globalAppContainer } = await import("../src/composition/container");
   seedBangladeshArchetypeTenants(globalAppContainer);
 
+  // Platform staff used by the RMS tests (tokens are signed with PLATFORM_JWT_SECRET + audience).
+  const { SuperAdmin } = await import("../src/masterModels/SuperAdmin");
+  const platformToken = async (role: "owner" | "ops" | "finance" | "support" | "readonly" = "owner", n = 1) => {
+    const email = `${role}${n}@platform.test`;
+    const admin =
+      (await SuperAdmin.findOne({ email })) ||
+      (await SuperAdmin.create({ name: `${role} ${n}`, email, password: "Platform#Test-Pass-1", role }));
+    return globalAppContainer.platformAuth.signToken(admin);
+  };
+
   const server = app.listen(0);
   const address = server.address() as { port: number };
   const port = address.port;
@@ -924,13 +944,32 @@ async function main() {
           path: "/api/v1/superadmin/tenants",
           headers: { Authorization: `Bearer ${regularToken}` },
         });
-        assert.strictEqual(forbidden.status, 403);
+        assert.strictEqual(forbidden.status, 401);
 
-        // 3. Valid SuperAdmin token succeeds on /plans and /audit-logs (Fixes P0-1 & P0-11)
-        const saToken = jwt.sign(
+        // 2b. A tenant-secret token forged with role "superadmin" is rejected (separate secret + audience)
+        const forgedPlatform = jwt.sign(
           { id: "sa-1", email: "owner@campusbaba.com", role: "superadmin" },
           globalAppContainer.config.auth.accessSecret
         );
+        const forgedRes = await httpRequest(port, {
+          method: "GET",
+          path: "/api/v1/superadmin/tenants",
+          headers: { Authorization: `Bearer ${forgedPlatform}` },
+        });
+        assert.strictEqual(forgedRes.status, 401);
+
+        // 2c. Least privilege: a read-only platform role cannot change plans
+        const readonlyToken = await platformToken("readonly");
+        const roDenied = await httpRequest(port, {
+          method: "POST",
+          path: "/api/v1/superadmin/plans",
+          headers: { Authorization: `Bearer ${readonlyToken}` },
+          body: { code: "starter", name: "x", priceBdt: 1 },
+        });
+        assert.strictEqual(roDenied.status, 403);
+
+        // 3. Valid SuperAdmin token succeeds on /plans and /audit-logs (Fixes P0-1 & P0-11)
+        const saToken = await platformToken("owner");
         const plansRes = await httpRequest(port, {
           method: "POST",
           path: "/api/v1/superadmin/plans",
@@ -1139,10 +1178,7 @@ async function main() {
         );
 
         // 6. P0-6: Safe Tenant Offboarding Lifecycle (Suspend -> Export -> Purge)
-        const saToken = jwt.sign(
-          { id: "sa-1", email: "owner@campusbaba.com", role: "superadmin" },
-          globalAppContainer.config.auth.accessSecret
-        );
+        const saToken = await platformToken("owner");
         const targetRec = globalAppContainer.platformSaas.getTenant("udvashbatch")!;
         targetRec.subscriptionStatus = "suspended";
 
@@ -1154,13 +1190,33 @@ async function main() {
         assert.strictEqual(expRes.status, 200);
         assert.ok(expRes.body.data.manifestChecksum);
 
-        const purgeRes = await httpRequest(port, {
+        // Four-eyes: the purge request is queued, the requester cannot approve it, a second owner can.
+        const purgeReq = await httpRequest(port, {
           method: "DELETE",
           path: `/api/v1/superadmin/tenants/udvashbatch?force=true`,
           headers: { Authorization: `Bearer ${saToken}` },
+          body: { reason: "Contract ended and archive exported" },
+        });
+        assert.strictEqual(purgeReq.status, 202);
+        const approvalId = purgeReq.body.data.approvalId;
+        const selfApprove = await httpRequest(port, {
+          method: "POST",
+          path: `/api/v1/superadmin/approvals/${approvalId}/decision`,
+          headers: { Authorization: `Bearer ${saToken}` },
+          body: { decision: "approve" },
+        });
+        assert.strictEqual(selfApprove.status, 400);
+        assert.match(selfApprove.body.message, /Four-eyes/);
+        const secondOwner = await platformToken("owner", 2);
+        const purgeRes = await httpRequest(port, {
+          method: "POST",
+          path: `/api/v1/superadmin/approvals/${approvalId}/decision`,
+          headers: { Authorization: `Bearer ${secondOwner}` },
+          body: { decision: "approve" },
         });
         assert.strictEqual(purgeRes.status, 200);
-        assert.strictEqual(purgeRes.body.data.purged, true);
+        assert.strictEqual(purgeRes.body.data.status, "executed");
+        assert.strictEqual((purgeRes.body.data.result as any).purged, true);
       }
     );
 
@@ -1168,10 +1224,7 @@ async function main() {
       "HTTP-Integration (Zero-Code Centralized Governance Control Plane)",
       "Live RBAC permission toggling, live feature flag switches, platform security policies, and AES-256-GCM encrypted credentials",
       async () => {
-        const saToken = jwt.sign(
-          { id: "sa-1", email: "owner@campusbaba.com", role: "superadmin" },
-          globalAppContainer.config.auth.accessSecret
-        );
+        const saToken = await platformToken("owner");
 
         const dhakaAdminToken = globalAppContainer.invitationAuth.issueSessionTokens({
           id: "admin-dhaka",
@@ -1330,8 +1383,10 @@ async function main() {
             capability: "payment",
             providerCode: "bkash",
             secrets: {
-              apiKey: "bkash-live-app-key-999",
-              apiSecret: "bkash-live-secret-999",
+              appKey: "bkash-live-app-key-999",
+              appSecret: "bkash-live-secret-999",
+              username: "merchant-user",
+              password: "merchant-pass",
             },
           },
         });
@@ -1352,10 +1407,7 @@ async function main() {
       "HTTP-Integration (Tier Quotas, Per-Student 15=5+10 BDT Split & BI Dashboard)",
       "Individual Tutor (1 teacher, unlimited students, 15=5+10 BDT split), SME Coaching (10 teachers), Campus Connect, Guardian/Class quotas, and BI telemetry",
       async () => {
-        const saToken = jwt.sign(
-          { id: "sa-1", email: "owner@campusbaba.com", role: "superadmin" },
-          globalAppContainer.config.auth.accessSecret
-        );
+        const saToken = await platformToken("owner");
 
         // 1. Verify built-in subscription tiers (Individual Tutor, SME Coaching, Campus Connect)
         const plansRes = await httpRequest(port, {
@@ -1597,10 +1649,7 @@ async function main() {
       "HTTP-Integration (Organization SuperAdmin Master, Admin Management & Easy ID/Pass Change)",
       "Provisioning sets up Org SuperAdmin, SuperAdmin manages Admins, blocks non-superadmin admin edits, protects last SuperAdmin, and supports easy ID/password change",
       async () => {
-        const saToken = jwt.sign(
-          { id: "sa-1", email: "owner@campusbaba.com", role: "superadmin" },
-          globalAppContainer.config.auth.accessSecret
-        );
+        const saToken = await platformToken("owner");
 
         // 1. Provision a new organization with an initial Organization SuperAdmin (Master)
         const provRes = await httpRequest(port, {
@@ -1838,11 +1887,7 @@ async function main() {
         assert.strictEqual(stuTrialRes.status, 200);
 
         // 5. RMS updates bKash number, QR code & Bank account settings
-        const rmsToken = jwt.sign(
-          { id: "sa-root-1", email: "root@campusbaba.com", role: "superadmin" },
-          globalAppContainer.config.auth.accessSecret,
-          { expiresIn: "1h" }
-        );
+        const rmsToken = await platformToken("owner");
         const customQr =
           "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
         const updateBillingRes = await httpRequest(port, {

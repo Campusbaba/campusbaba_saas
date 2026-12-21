@@ -168,13 +168,13 @@ export function OrgAdminsManager({ compact = false }: { compact?: boolean }) {
       <div
         className={`rounded-xl border p-3.5 ${
           canManage
-            ? "border-amber-500/30 bg-amber-500/5"
+            ? "border-warning/30 bg-warning/5"
             : "border-border bg-muted/40"
         }`}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <div className="h-8 w-8 rounded-lg bg-warning/15 text-warning dark:text-warning flex items-center justify-center shrink-0">
               <Crown className="h-4 w-4" />
             </div>
             <div>
@@ -396,7 +396,7 @@ export function OrgAdminsManager({ compact = false }: { compact?: boolean }) {
                 key={adm.id}
                 className={`rounded-xl border p-3.5 transition-colors ${
                   adm.role === "superadmin"
-                    ? "border-amber-500/30 bg-amber-500/[0.03]"
+                    ? "border-warning/30 bg-warning/[0.03]"
                     : "border-border bg-card"
                 }`}
               >
@@ -410,7 +410,7 @@ export function OrgAdminsManager({ compact = false }: { compact?: boolean }) {
                         variant={adm.role === "superadmin" ? "default" : "secondary"}
                         className={`text-[10px] px-1.5 py-0 ${
                           adm.role === "superadmin"
-                            ? "bg-amber-600 hover:bg-amber-600 text-white"
+                            ? "bg-warning hover:bg-warning text-white"
                             : ""
                         }`}
                       >

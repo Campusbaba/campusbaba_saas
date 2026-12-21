@@ -1,7 +1,9 @@
+import { adjustSmsCredits, smsCreditBalance } from "../application/modules/notifications";
 import { Request, Response } from "express";
 import { asyncHandler } from "../middlewares/asyncHandler";
 import { AppError } from "../middlewares/errorHandler";
 import { container } from "../composition/container";
+import { resolveScope, assertStudentAccess } from "../middlewares/accessScope";
 
 // ---------------------------------------------------------------------------
 // 1. Document Storage (Cloudflare R2 / StoragePort) Endpoints
@@ -215,6 +217,8 @@ export const renderMarksheetPdf = asyncHandler(
 export const submitMfsTrxPayment = asyncHandler(
   async (req: Request, res: Response) => {
     const tenantId = req.tenant?.subdomain || req.resolvedTenantSlug!;
+    // Guardians/students may only submit payments for their own students.
+    assertStudentAccess(resolveScope(req), req.body?.studentId);
     try {
       const payment = await container.bdModules.submitManualMfsPayment(
         tenantId,
@@ -265,11 +269,12 @@ export const sendSmsNotification = asyncHandler(
         senderId: req.body.senderId,
         isPromotional: req.body.isPromotional,
         preferredDriver: req.body.preferredDriver,
-        tenantSmsCreditsAvailable: req.tenant?.smsCredits ?? 1000,
+        tenantSmsCreditsAvailable: smsCreditBalance(tenantId),
       });
+      const remainingCredits = adjustSmsCredits(tenantId, -result.segmentCount, "sms:manual", req.user?.id);
       res.status(200).json({
         success: true,
-        data: result,
+        data: { ...result, remainingCredits },
       });
     } catch (err: any) {
       throw new AppError(400, err.message);
@@ -349,9 +354,16 @@ export const listSmsLogs = asyncHandler(async (req: Request, res: Response) => {
 
 export const listMfsPayments = asyncHandler(async (req: Request, res: Response) => {
   const tenantId = req.tenant?.subdomain || req.resolvedTenantSlug!;
-  const studentId =
-    req.user?.role === "student" ? req.user.referenceId || req.user.id : (req.query.studentId as string | undefined);
-  const payments = container.bdModules.listMfsPayments(tenantId, studentId);
+  const scope = resolveScope(req);
+  const requested = req.query.studentId as string | undefined;
+  if (scope.all) {
+    res.json({ success: true, data: container.bdModules.listMfsPayments(tenantId, requested) });
+    return;
+  }
+  if (scope.role === "teacher") throw new AppError(403, "MFS payments are only visible to staff, students and guardians");
+  if (requested) assertStudentAccess(scope, requested);
+  const ids = requested ? [requested] : Array.from(scope.studentIds);
+  const payments = ids.flatMap((id) => container.bdModules.listMfsPayments(tenantId, id));
   res.json({ success: true, data: payments });
 });
 
@@ -461,8 +473,8 @@ export const createMcqQuiz = asyncHandler(async (req: Request, res: Response) =>
 
 export const listMcqQuizzes = asyncHandler(async (req: Request, res: Response) => {
   const tenantId = req.tenant?.subdomain || req.resolvedTenantSlug!;
-  const includeAnswers =
-    req.user?.role === "admin" || req.user?.role === "superadmin" || req.user?.role === "teacher";
+  const scope = resolveScope(req);
+  const includeAnswers = scope.all || scope.role === "teacher";
   const quizzes = container.bdModules.listMcqQuizzes(tenantId, includeAnswers);
   res.json({ success: true, data: quizzes });
 });
@@ -488,9 +500,12 @@ export const submitMcqQuizAttempt = asyncHandler(async (req: Request, res: Respo
 
 export const listMcqSubmissions = asyncHandler(async (req: Request, res: Response) => {
   const tenantId = req.tenant?.subdomain || req.resolvedTenantSlug!;
-  const studentId =
-    req.user?.role === "student" ? req.user.referenceId || req.user.id : undefined;
-  const submissions = container.bdModules.listMcqSubmissions(tenantId, studentId);
+  const scope = resolveScope(req);
+  if (scope.all || scope.role === "teacher") {
+    res.json({ success: true, data: container.bdModules.listMcqSubmissions(tenantId, undefined) });
+    return;
+  }
+  const submissions = Array.from(scope.studentIds).flatMap((id) => container.bdModules.listMcqSubmissions(tenantId, id));
   res.json({ success: true, data: submissions });
 });
 
@@ -514,8 +529,8 @@ export const createAssignment = asyncHandler(async (req: Request, res: Response)
 
 export const listAssignments = asyncHandler(async (req: Request, res: Response) => {
   const tenantId = req.tenant?.subdomain || req.resolvedTenantSlug!;
-  const studentId =
-    req.user?.role === "student" ? req.user.referenceId || req.user.id : undefined;
+  const scope = resolveScope(req);
+  const studentId = scope.role === "student" ? scope.referenceId : undefined;
   const assignments = container.bdModules.listAssignments(tenantId, studentId);
   res.json({ success: true, data: assignments });
 });

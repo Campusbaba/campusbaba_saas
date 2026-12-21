@@ -1,3 +1,4 @@
+import { PERMISSIONS } from "../domain/rbac/Permissions";
 import { Request, Response } from "express";
 import { asyncHandler } from "../middlewares/asyncHandler";
 import { AppError } from "../middlewares/errorHandler";
@@ -122,6 +123,9 @@ export const getMyTenantGovernance = asyncHandler(
         ? permissionCatalog.map((p) => p.code)
         : cfg.rolePermissions[myRole] || [];
 
+    // Every signed-in user gets their own permissions + feature flags (to drive the UI);
+    // the full role matrix and security settings are only for administrators.
+    const canManage = container.governance.hasPermission(tenantId, myRole, PERMISSIONS.USERS_MANAGE);
     res.status(200).json({
       success: true,
       data: {
@@ -129,10 +133,14 @@ export const getMyTenantGovernance = asyncHandler(
         myRole,
         myPermissions,
         featureFlags: cfg.featureFlags,
-        rolePermissions: cfg.rolePermissions,
-        securitySettings: cfg.securitySettings,
         gradingScheme: cfg.gradingScheme,
-        permissionCatalog,
+        ...(canManage
+          ? {
+              rolePermissions: cfg.rolePermissions,
+              securitySettings: cfg.securitySettings,
+              permissionCatalog,
+            }
+          : {}),
       },
     });
   }

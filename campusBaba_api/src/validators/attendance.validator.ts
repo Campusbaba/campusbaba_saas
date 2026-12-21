@@ -7,7 +7,7 @@ export const createAttendanceSchema = z.object({
     date: z.string().or(z.date()).optional(),
     status: z.enum(["present", "absent", "late", "excused"]),
     remarks: z.string().optional(),
-    markedBy: z.string().min(1, "Marked by teacher is required"),
+    markedBy: z.string().optional(), // ignored: the server records the authenticated user
   }),
 });
 
@@ -15,7 +15,7 @@ export const bulkAttendanceSchema = z.object({
   body: z.object({
     classRoomId: z.string().min(1, "ClassRoom is required"),
     date: z.string().or(z.date()),
-    markedBy: z.string().min(1, "Marked by teacher is required"),
+    markedBy: z.string().optional(), // ignored: the server records the authenticated user
     attendanceRecords: z.array(
       z.object({
         studentId: z.string().min(1, "Student is required"),

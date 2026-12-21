@@ -212,10 +212,10 @@ export default function AttendancePage() {
                 const current = todayAttMap[s._id];
                 return (
                     <div className="flex gap-1">
-                        <Button size="sm" variant={current === "present" ? "default" : "outline"} className={current === "present" ? "" : "text-green-600 border-green-600 hover:bg-green-50"} onClick={() => quickMark(s, "present")} title={t("attendance.present")}>
+                        <Button size="sm" variant={current === "present" ? "default" : "outline"} className={current === "present" ? "" : "text-success border-success hover:bg-success-bg"} onClick={() => quickMark(s, "present")} title={t("attendance.present")}>
                             ✓
                         </Button>
-                        <Button size="sm" variant={current === "absent" ? "destructive" : "outline"} className={current === "absent" ? "" : "text-red-600 border-red-600 hover:bg-red-50"} onClick={() => quickMark(s, "absent")} title={t("attendance.absent")}>
+                        <Button size="sm" variant={current === "absent" ? "destructive" : "outline"} className={current === "absent" ? "" : "text-danger border-danger hover:bg-danger-bg"} onClick={() => quickMark(s, "absent")} title={t("attendance.absent")}>
                             ✗
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => openMarkModal(s)}>
@@ -276,7 +276,7 @@ export default function AttendancePage() {
     return (
         <>
             <Header title={t("attendance.title")} />
-            <main className="p-5 space-y-4">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
 
                 {/* Tabs */}
                 <div className="flex gap-2 border-b pb-3">

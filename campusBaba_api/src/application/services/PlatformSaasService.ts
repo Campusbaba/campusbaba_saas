@@ -1,3 +1,5 @@
+import { DurableCollection } from "../../ports/PersistencePort";
+import { mapCollection } from "../../shared/durableMap";
 import crypto from "crypto";
 import { AuditPort, IdGeneratorPort, ClockPort, StoragePort } from "../../ports";
 import { RlsTenantStore } from "../../infrastructure/persistence/postgres/rlsTransaction";
@@ -353,6 +355,34 @@ export class PlatformSaasService {
     for (const p of DEFAULT_SAAS_PLANS) {
       this.plans.set(p.code, { ...p });
     }
+  }
+
+  durableCollections(): DurableCollection[] {
+    const tenantsBySubdomain = {
+      name: "platform.tenants",
+      snapshot: () => this.listAllTenants().map((t) => [t.subdomain, t] as [string, unknown]),
+      restore: (entries: Array<[string, unknown]>) => {
+        this.tenants.clear();
+        for (const [, raw] of entries) {
+          const rec = raw as TenantLifecycleRecord;
+          this.tenants.set(rec.id, rec);
+          this.tenants.set(rec.subdomain, rec);
+        }
+      },
+    };
+    return [
+      mapCollection("platform.plans", this.plans),
+      tenantsBySubdomain,
+      mapCollection("platform.active_counts", this.activeCounts),
+    ];
+  }
+
+  /** Removes a tenant from the registry after a verified purge. */
+  forgetTenant(subdomain: string): void {
+    const rec = this.tenants.get(subdomain);
+    if (rec) this.tenants.delete(rec.id);
+    this.tenants.delete(subdomain);
+    this.activeCounts.delete(subdomain);
   }
 
   listPlans(): SaasPlan[] {

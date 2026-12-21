@@ -2,6 +2,8 @@ import { Request, Response } from "express";
 import { container } from "../composition/container";
 import { RlsTenantStore } from "../infrastructure/persistence/postgres/rlsTransaction";
 import { createTenantAdmin } from "./orgAdminHelper";
+import { issuePlatformOtp, consumePlatformOtp, verifyTurnstile, OTP_TTL_MINUTES } from "../application/modules/otp";
+import { normalizeBdMsisdn } from "../domain/sms/BtrcSmsPolicy";
 
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -57,6 +59,9 @@ export const getPublicPlans = async (_req: Request, res: Response) => {
       plans,
       trialDays: container.billing.getSettings().trialDays,
       baseDomain: container.config.app.baseDomain,
+      // What the signup form must collect (no secrets exposed).
+      signupRequiresOtp: container.config.auth.signupRequireOtp,
+      humanVerificationRequired: !!container.config.auth.turnstileSecret,
     },
   });
 };
@@ -91,15 +96,48 @@ export const getPublicTenantInfo = async (req: Request, res: Response) => {
  * Creates a tenant in `trialing` state, its Org SuperAdmin (Master), and applies
  * the institution settings chosen during onboarding.
  */
+/**
+ * POST /public/signup/send-otp { phone, turnstileToken } — verifies the owner's mobile before a
+ * trial tenant is created (anti-abuse). Answers identically whether or not the number is new.
+ */
+export const sendSignupOtp = async (req: Request, res: Response) => {
+  if (!(await verifyTurnstile(req.body?.turnstileToken, req.ip))) {
+    return fail(res, 400, "Please complete the human verification");
+  }
+  const msisdn = normalizeBdMsisdn(req.body?.phone);
+  if (!msisdn) return fail(res, 400, "Enter a valid Bangladeshi mobile number (01XXXXXXXXX)");
+  const code = await issuePlatformOtp("signup", msisdn);
+  try {
+    await container.sms.send(msisdn, `${code} is your CampusBaba sign-up code. It expires in ${OTP_TTL_MINUTES} minutes.`);
+  } catch {
+    return fail(res, 502, "Could not send the SMS right now. Please try again.");
+  }
+  res.json({ success: true, message: `Verification code sent. It expires in ${OTP_TTL_MINUTES} minutes.` });
+};
+
 export const signupOrganization = async (req: Request, res: Response) => {
   const { account = {}, organization = {}, planCode, settings = {} } = req.body || {};
+
+  if (!(await verifyTurnstile(req.body?.turnstileToken, req.ip))) {
+    return fail(res, 400, "Please complete the human verification");
+  }
+  if (container.config.auth.signupRequireOtp) {
+    const msisdn = normalizeBdMsisdn(account.phone);
+    if (!msisdn) return fail(res, 400, "A valid mobile number is required");
+    try {
+      await consumePlatformOtp("signup", msisdn, String(account.otp || ""));
+    } catch (e: any) {
+      return fail(res, 400, e.message);
+    }
+  }
 
   const email = String(account.email || "").toLowerCase().trim();
   const password = String(account.password || "");
   const fullName = String(account.fullName || "").trim();
   if (!fullName) return fail(res, 400, "Your full name is required");
   if (!EMAIL_RE.test(email)) return fail(res, 400, "Enter a valid email address");
-  if (password.length < 8) return fail(res, 400, "Password must be at least 8 characters");
+  if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password))
+    return fail(res, 400, "Password must be at least 8 characters with letters and numbers");
 
   const name = String(organization.name || "").trim();
   if (name.length < 3) return fail(res, 400, "Organization name is required");

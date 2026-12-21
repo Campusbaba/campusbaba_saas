@@ -47,7 +47,7 @@ export default function StudentRoutinesPage() {
     return (
         <>
             <Header title={t("studentPortal.routines.myRoutine")} />
-            <main className="p-5 space-y-6">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
                 {loading && routines.length === 0 ? (
                     <div className="card p-10 text-center text-sm text-muted-foreground">{t("studentPortal.routines.loading")}</div>
                 ) : (

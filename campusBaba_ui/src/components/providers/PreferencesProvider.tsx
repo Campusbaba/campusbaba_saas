@@ -1,7 +1,8 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { ThemeProvider as NextThemesProvider } from "next-themes";
+import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
+import { THEME_IDS, DEFAULT_THEME, isDarkTheme } from "@/lib/themes";
 
 export type UiDensity = "compact" | "comfortable" | "spacious";
 export type UiFontFamily = "sans" | "system" | "mono";
@@ -111,11 +112,13 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
 
   return (
     <NextThemesProvider
-      attribute="class"
-      defaultTheme="light"
-      enableSystem
+      attribute="data-theme"
+      themes={THEME_IDS}
+      defaultTheme={DEFAULT_THEME}
+      enableSystem={false}
       disableTransitionOnChange
     >
+      <LegacyThemeMigration />
       <PreferencesContext.Provider value={{ prefs, updatePrefs, resetPrefs }}>
         {children}
       </PreferencesContext.Provider>
@@ -125,4 +128,22 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
 
 export function usePreferences() {
   return useContext(PreferencesContext);
+}
+
+/** Older builds stored "light" / "dark" / "system"; map them onto the new theme set once. */
+function LegacyThemeMigration() {
+  const { theme, setTheme } = useTheme();
+  useEffect(() => {
+    if (!theme || THEME_IDS.includes(theme)) return;
+    const prefersDark = typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+    setTheme(theme === "dark" || (theme === "system" && prefersDark) ? "midnight" : DEFAULT_THEME);
+  }, [theme, setTheme]);
+  return null;
+}
+
+/** Current theme plus whether it is dark (for libraries that need a light/dark switch, e.g. toasts). */
+export function useAppTheme() {
+  const { theme, setTheme } = useTheme();
+  const id = theme && THEME_IDS.includes(theme) ? theme : DEFAULT_THEME;
+  return { theme: id, setTheme, isDark: isDarkTheme(id) };
 }

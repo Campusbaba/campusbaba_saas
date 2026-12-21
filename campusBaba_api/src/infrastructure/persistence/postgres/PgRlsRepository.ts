@@ -12,6 +12,11 @@ import { container } from "../../../composition/container";
  * for all Express controllers.
  */
 
+const BCRYPT_HASH_RE = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
+function isBcryptHash(v: unknown): boolean {
+  return typeof v === "string" && BCRYPT_HASH_RE.test(v);
+}
+
 function matchesFilter(row: Record<string, any>, filter: Record<string, any> = {}): boolean {
   if (!filter || Object.keys(filter).length === 0) return true;
 
@@ -28,9 +33,22 @@ function matchesFilter(row: Record<string, any>, filter: Record<string, any> = {
 
     if (cond && typeof cond === "object" && !(cond instanceof Date) && !Array.isArray(cond)) {
       if ("$regex" in cond) {
-        const flags = cond.$options || "";
-        const re = new RegExp(String(cond.$regex), flags);
-        if (!re.test(String(actual ?? ""))) return false;
+        // User search input is matched literally (no regex evaluation => no ReDoS).
+        const needle = String(cond.$regex instanceof RegExp ? cond.$regex.source : cond.$regex).slice(0, 100);
+        const caseInsensitive = String(cond.$options || "").includes("i");
+        const hay = String(actual ?? "");
+        const ok = caseInsensitive
+          ? hay.toLowerCase().includes(needle.toLowerCase())
+          : hay.includes(needle);
+        if (!ok) return false;
+        continue;
+      }
+      if ("$ne" in cond) {
+        if (String(actual) === String(cond.$ne)) return false;
+        continue;
+      }
+      if ("$nin" in cond && Array.isArray(cond.$nin)) {
+        if (cond.$nin.map(String).includes(String(actual))) return false;
         continue;
       }
       if ("$in" in cond && Array.isArray(cond.$in)) {
@@ -98,14 +116,90 @@ function evalExpr(row: Record<string, any>, expr: any): any {
   return expr;
 }
 
+/** Reference field -> table used by populate(). */
+const POPULATE_TABLES: Record<string, TenantRlsTableName> = {
+  classRoomId: "class_sections",
+  classRoom: "class_sections",
+  courseId: "courses",
+  studentId: "students",
+  departmentId: "departments",
+  department: "departments",
+  teacherId: "staff",
+  classTeacher: "staff",
+  headOfDepartment: "staff",
+  employeeId: "staff",
+  examId: "exams",
+  parentId: "guardians",
+  guardianId: "guardians",
+  batchId: "coaching_batches",
+  academicYearId: "academic_years",
+  feeHeadId: "fee_heads",
+  invoiceId: "fee_invoices",
+  evaluatedBy: "tenant_memberships",
+  createdBy: "tenant_memberships",
+  modifiedBy: "tenant_memberships",
+  markedBy: "tenant_memberships",
+  approvedBy: "tenant_memberships",
+};
+
+/** Never expose credential fields through populate, whatever `select` asks for. */
+const NEVER_POPULATE = new Set(["password", "passwordHash", "token_hash", "otpHash", "resetOtpHash"]);
+const MEMBERSHIP_SAFE_FIELDS = ["email", "role", "referenceId", "isActive"];
+
+type PopulateSpec = { path: string; select?: string };
+
+function pickFields(row: Record<string, any>, select: string | undefined, table: TenantRlsTableName) {
+  const requested = (select || "")
+    .split(/\s+/)
+    .map((f) => f.trim())
+    .filter((f) => f && !f.startsWith("-") && !f.startsWith("+"));
+  let fields = requested;
+  if (table === "tenant_memberships") {
+    fields = requested.length ? requested.filter((f) => MEMBERSHIP_SAFE_FIELDS.includes(f)) : MEMBERSHIP_SAFE_FIELDS;
+  }
+  const out: Record<string, any> = { _id: row.id, id: row.id };
+  if (fields.length === 0) {
+    for (const [k, v] of Object.entries(row)) {
+      if (!NEVER_POPULATE.has(k) && typeof v !== "function" && k !== "tenant_id") out[k] = v;
+    }
+    return out;
+  }
+  for (const f of fields) if (!NEVER_POPULATE.has(f) && row[f] !== undefined) out[f] = row[f];
+  return out;
+}
+
+function applyPopulate(doc: any, specs: PopulateSpec[]): any {
+  if (!doc || typeof doc !== "object" || specs.length === 0) return doc;
+  const store = container.rlsStore;
+  for (const spec of specs) {
+    const table = POPULATE_TABLES[spec.path];
+    if (!table) continue;
+    const value = doc[spec.path];
+    const resolve = (ref: any) => {
+      if (!ref || typeof ref === "object") return ref;
+      const row = store.findById<Record<string, any>>(table, String(ref));
+      return row ? pickFields(row, spec.select, table) : ref;
+    };
+    doc[spec.path] = Array.isArray(value) ? value.map(resolve) : resolve(value);
+  }
+  return doc;
+}
+
 class PgQueryChain<T = any> implements PromiseLike<T> {
   private sortSpec: any = null;
   private skipCount = 0;
   private limitCount: number | null = null;
+  private populateSpecs: PopulateSpec[] = [];
 
   constructor(private readonly executor: () => Promise<any[] | any>) {}
 
-  populate(_path: any, _select?: string): this {
+  populate(path: any, select?: string): this {
+    if (typeof path === "string") {
+      for (const p of path.split(/\s+/).filter(Boolean)) this.populateSpecs.push({ path: p, select });
+    } else if (path && typeof path === "object") {
+      const list = Array.isArray(path) ? path : [path];
+      for (const p of list) if (p?.path) this.populateSpecs.push({ path: p.path, select: p.select });
+    }
     return this;
   }
 
@@ -133,7 +227,7 @@ class PgQueryChain<T = any> implements PromiseLike<T> {
   }
 
   private applyTransforms(data: any): any {
-    if (!Array.isArray(data)) return data;
+    if (!Array.isArray(data)) return applyPopulate(data, this.populateSpecs);
     let list = [...data];
 
     if (this.sortSpec) {
@@ -170,7 +264,7 @@ class PgQueryChain<T = any> implements PromiseLike<T> {
     if (this.limitCount !== null && this.limitCount >= 0) {
       list = list.slice(0, this.limitCount);
     }
-    return list;
+    return list.map((d) => applyPopulate(d, this.populateSpecs));
   }
 
   then<TResult1 = T, TResult2 = never>(
@@ -186,8 +280,26 @@ class PgQueryChain<T = any> implements PromiseLike<T> {
 export class PgRlsRepository<T extends Record<string, any> = Record<string, any>> {
   constructor(
     private readonly tableName: TenantRlsTableName,
-    private readonly opts?: { hashPasswordField?: boolean }
+    private readonly opts?: {
+      hashPasswordField?: boolean;
+      /** Row-kind discriminator for tables shared by several models (e.g. staff). */
+      discriminator?: { field: string; value: string; matchLegacy?: (row: Record<string, any>) => boolean };
+    }
   ) {}
+
+  private belongs(row: Record<string, any>): boolean {
+    const d = this.opts?.discriminator;
+    if (!d) return true;
+    if (row[d.field] !== undefined && row[d.field] !== null) return row[d.field] === d.value;
+    return d.matchLegacy ? d.matchLegacy(row) : false;
+  }
+
+  private rows(filter: Record<string, any> = {}): Record<string, any>[] {
+    return this.store.findMany<Record<string, any>>(
+      this.tableName,
+      (r) => this.belongs(r) && matchesFilter(r, filter)
+    );
+  }
 
   private get store(): RlsTenantStore {
     return container.rlsStore;
@@ -208,7 +320,7 @@ export class PgRlsRepository<T extends Record<string, any> = Record<string, any>
         return clone;
       },
       save: async () => {
-        if (this.opts?.hashPasswordField && doc.password && !String(doc.password).startsWith("$2")) {
+        if (this.opts?.hashPasswordField && doc.password && !isBcryptHash(doc.password)) {
           doc.password = await bcrypt.hash(String(doc.password), 10);
         }
         this.store.updateById(this.tableName, id, doc);
@@ -216,10 +328,18 @@ export class PgRlsRepository<T extends Record<string, any> = Record<string, any>
       },
       comparePassword: async (candidate: string) => {
         if (!doc.password) return false;
-        if (String(doc.password).startsWith("$2")) {
-          return bcrypt.compare(candidate, String(doc.password));
+        if (isBcryptHash(doc.password)) {
+          return bcrypt.compare(String(candidate ?? ""), String(doc.password));
         }
-        return String(doc.password) === candidate;
+        // Legacy plaintext row (pre-hashing import): constant-time compare, then upgrade to bcrypt.
+        const a = Buffer.from(String(doc.password));
+        const b = Buffer.from(String(candidate ?? ""));
+        const ok = a.length === b.length && crypto.timingSafeEqual(a, b);
+        if (ok) {
+          doc.password = await bcrypt.hash(String(candidate), 12);
+          this.store.updateById(this.tableName, id, { password: doc.password });
+        }
+        return ok;
       },
     };
     return doc;
@@ -231,8 +351,11 @@ export class PgRlsRepository<T extends Record<string, any> = Record<string, any>
     data.id = id;
     data._id = id;
 
-    if (this.opts?.hashPasswordField && data.password && !String(data.password).startsWith("$2")) {
+    if (this.opts?.hashPasswordField && data.password && !isBcryptHash(data.password)) {
       data.password = await bcrypt.hash(String(data.password), 10);
+    }
+    if (this.opts?.discriminator) {
+      data[this.opts.discriminator.field] = this.opts.discriminator.value;
     }
 
     const inserted = this.store.insert(this.tableName, data);
@@ -249,29 +372,29 @@ export class PgRlsRepository<T extends Record<string, any> = Record<string, any>
 
   find(filter: Record<string, any> = {}): PgQueryChain<any[]> {
     return new PgQueryChain(async () => {
-      const rows = this.store.findMany(this.tableName, (r) => matchesFilter(r, filter));
+      const rows = this.rows(filter);
       return rows.map((r) => this.attachDocHelpers(r));
     });
   }
 
   findOne(filter: Record<string, any> = {}): PgQueryChain<any | null> {
     return new PgQueryChain(async () => {
-      const rows = this.store.findMany(this.tableName, (r) => matchesFilter(r, filter));
+      const rows = this.rows(filter);
       return rows.length > 0 ? this.attachDocHelpers(rows[0]) : null;
     });
   }
 
   findById(id: string): PgQueryChain<any | null> {
     return new PgQueryChain(async () => {
-      const row = this.store.findById(this.tableName, String(id));
-      return this.attachDocHelpers(row);
+      const row = this.store.findById<Record<string, any>>(this.tableName, String(id));
+      return this.attachDocHelpers(row && this.belongs(row) ? row : null);
     });
   }
 
   findByIdAndUpdate(id: string, update: Record<string, any>, _options?: any): PgQueryChain<any | null> {
     return new PgQueryChain(async () => {
       const existing = this.store.findById<Record<string, any>>(this.tableName, String(id));
-      if (!existing) return null;
+      if (!existing || !this.belongs(existing)) return null;
 
       const patch: Record<string, any> = { ...update };
       if (patch.$inc && typeof patch.$inc === "object") {
@@ -292,9 +415,7 @@ export class PgRlsRepository<T extends Record<string, any> = Record<string, any>
     options?: { upsert?: boolean; new?: boolean; runValidators?: boolean }
   ): PgQueryChain<any | null> {
     return new PgQueryChain(async () => {
-      const rows = this.store.findMany<Record<string, any>>(this.tableName, (r) =>
-        matchesFilter(r, filter)
-      );
+      const rows = this.rows(filter);
       if (rows.length > 0) {
         const target = rows[0];
         const patch: Record<string, any> = { ...update };
@@ -325,21 +446,19 @@ export class PgRlsRepository<T extends Record<string, any> = Record<string, any>
   }
 
   async findByIdAndDelete(id: string): Promise<any | null> {
-    const existing = this.store.findById(this.tableName, String(id));
-    if (!existing) return null;
+    const existing = this.store.findById<Record<string, any>>(this.tableName, String(id));
+    if (!existing || !this.belongs(existing)) return null;
     this.store.deleteById(this.tableName, String(id));
     return this.attachDocHelpers(existing);
   }
 
   async countDocuments(filter: Record<string, any> = {}): Promise<number> {
-    const rows = this.store.findMany(this.tableName, (r) => matchesFilter(r, filter));
+    const rows = this.rows(filter);
     return rows.length;
   }
 
   async distinct(field: string, filter: Record<string, any> = {}): Promise<any[]> {
-    const rows = this.store.findMany<Record<string, any>>(this.tableName, (r) =>
-      matchesFilter(r, filter)
-    );
+    const rows = this.rows(filter);
     const set = new Set<any>();
     for (const r of rows) {
       if (r[field] !== undefined && r[field] !== null) {
@@ -350,9 +469,7 @@ export class PgRlsRepository<T extends Record<string, any> = Record<string, any>
   }
 
   async aggregate(pipeline: Record<string, any>[]): Promise<any[]> {
-    let rows = this.store
-      .findMany<Record<string, any>>(this.tableName)
-      .map((r) => ({ ...r }));
+    let rows = this.rows({}).map((r) => ({ ...r }));
 
     for (const stage of pipeline) {
       if (stage.$match) {

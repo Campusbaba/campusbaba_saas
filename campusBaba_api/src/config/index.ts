@@ -14,7 +14,23 @@ export interface AppConfig {
     readonly resolutionMode: "host" | "host_or_header";
     readonly corsAllowedOrigins: readonly string[];
   };
+  readonly database: {
+    readonly driver: "memory" | "pglite" | "postgres";
+    readonly url: string;
+    readonly adminUrl: string;
+    readonly poolMax: number;
+    readonly ssl: boolean;
+    readonly pgliteDataDir: string;
+    readonly rlsRole: string;
+  };
+  readonly publicUrls: {
+    readonly api: string;
+    readonly app: string;
+  };
   readonly auth: {
+    readonly platformSecret: string;
+    readonly turnstileSecret: string;
+    readonly signupRequireOtp: boolean;
     readonly accessSecret: string;
     readonly refreshSecret: string;
     readonly accessTtl: string;
@@ -30,7 +46,21 @@ export interface AppConfig {
     readonly queue: ParsedEnv["QUEUE_DRIVER"];
     readonly sms: ParsedEnv["SMS_DRIVER"];
     readonly email: ParsedEnv["EMAIL_DRIVER"];
+    readonly pdf: ParsedEnv["PDF_DRIVER"];
     readonly payments: readonly string[];
+  };
+  readonly integrations: {
+    readonly resendApiKey: string;
+    readonly gotenbergUrl: string;
+    readonly emailFrom: string;
+  };
+  readonly jobs: {
+    readonly enabled: boolean;
+  };
+  readonly demo: {
+    /** Tenant slugs that may be reset to demo data. Never includes a real customer unless configured. */
+    readonly tenants: string[];
+    readonly autoResetHours: number;
   };
   readonly storage: {
     readonly driver: ParsedEnv["STORAGE_DRIVER"];
@@ -93,7 +123,35 @@ export function buildConfig(parsed: ParsedEnv = env): AppConfig {
       resolutionMode: parsed.TENANT_RESOLUTION,
       corsAllowedOrigins: Object.freeze(corsOrigins),
     }),
+    database: Object.freeze({
+      driver:
+        parsed.DB_DRIVER ||
+        (parsed.NODE_ENV === "production" || parsed.NODE_ENV === "staging"
+          ? "postgres"
+          : parsed.NODE_ENV === "test"
+            ? "memory"
+            : "pglite"),
+      url: parsed.DATABASE_URL,
+      adminUrl: parsed.DATABASE_ADMIN_URL,
+      poolMax: parsed.DB_POOL_MAX,
+      ssl: parsed.DB_SSL === "true",
+      pgliteDataDir: parsed.PGLITE_DATA_DIR,
+      rlsRole: parsed.DB_RLS_ROLE,
+    }),
+    publicUrls: Object.freeze({
+      api: parsed.API_PUBLIC_URL.replace(/\/$/, ""),
+      app: parsed.APP_PUBLIC_URL.replace(/\/$/, ""),
+    }),
     auth: Object.freeze({
+      // Separate signing key for RMS/platform tokens so a tenant token can never verify as platform.
+      platformSecret:
+        parsed.PLATFORM_JWT_SECRET ||
+        require("crypto")
+          .createHash("sha256")
+          .update(`platform:${parsed.JWT_ACCESS_SECRET || parsed.JWT_SECRET}`)
+          .digest("hex"),
+      turnstileSecret: parsed.TURNSTILE_SECRET_KEY,
+      signupRequireOtp: parsed.SIGNUP_REQUIRE_OTP === "true",
       accessSecret: parsed.JWT_ACCESS_SECRET || parsed.JWT_SECRET,
       refreshSecret: parsed.JWT_REFRESH_SECRET,
       accessTtl: parsed.ACCESS_TTL || parsed.JWT_EXPIRES_IN,
@@ -109,7 +167,21 @@ export function buildConfig(parsed: ParsedEnv = env): AppConfig {
       queue: parsed.QUEUE_DRIVER,
       sms: parsed.SMS_DRIVER,
       email: parsed.EMAIL_DRIVER,
+      pdf: parsed.PDF_DRIVER,
       payments: Object.freeze(paymentDrivers),
+    }),
+    integrations: Object.freeze({
+      resendApiKey: parsed.RESEND_API_KEY,
+      gotenbergUrl: parsed.GOTENBERG_URL,
+      emailFrom: `CampusBaba <no-reply@${parsed.APP_BASE_DOMAIN}>`,
+    }),
+    jobs: Object.freeze({ enabled: parsed.JOBS_ENABLED }),
+    demo: Object.freeze({
+      tenants: (parsed.DEMO_TENANTS ?? (parsed.NODE_ENV === "production" ? "" : "demo"))
+        .split(",")
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => /^[a-z0-9][a-z0-9-]{1,62}$/.test(s)),
+      autoResetHours: parsed.DEMO_AUTO_RESET_HOURS,
     }),
     storage: Object.freeze({
       driver: parsed.STORAGE_DRIVER,

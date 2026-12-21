@@ -44,7 +44,7 @@ export default function ParentAttendancePage() {
     return (
         <>
             <Header title={t("parentPortal.attendance.title")} />
-            <main className="p-5 space-y-4">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
                 {children.length > 1 && (
                     <div className="flex items-center gap-2">
                         <span className="text-sm text-muted-foreground">{t("parentPortal.attendance.child")}</span>

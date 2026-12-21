@@ -1,7 +1,9 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { container } from "../composition/container";
-import { PermissionCode, roleHasPermission } from "../domain/rbac/Permissions";
+import { PermissionCode } from "../domain/rbac/Permissions";
+import { PlatformPermission, PlatformRole } from "../domain/rbac/PlatformPermissions";
+import { PlatformAuthError, PlatformSessionRestriction } from "../application/services/PlatformAuthService";
 import { AppError } from "./errorHandler";
 
 declare global {
@@ -14,11 +16,13 @@ declare global {
         referenceId: string;
         tenantId: string;
         impersonatedBy?: string;
+        impersonationMode?: "read" | "write";
       };
       superAdmin?: {
         id: string;
         email: string;
-        role: "superadmin";
+        role: PlatformRole;
+        restricted?: PlatformSessionRestriction;
       };
     }
   }
@@ -74,8 +78,18 @@ export function rateLimit(opts: { windowSeconds: number; maxRequests: number; ke
   };
 }
 
+/** Header that cookie-authenticated mutating requests must carry (forces a CORS preflight => CSRF-safe). */
+export const CSRF_HEADER = "x-campusbaba-csrf";
+
+/** Endpoints a restricted session (forced password change / mandatory MFA enrolment) may still use. */
+const RESTRICTED_ALLOWED: Record<PlatformSessionRestriction, RegExp[]> = {
+  password_change: [/^\/me$/, /^\/me\/password$/, /^\/logout$/],
+  mfa_enrollment: [/^\/me$/, /^\/mfa\/enroll$/, /^\/mfa\/verify$/, /^\/logout$/],
+};
+
 /**
- * SuperAdmin Authentication, Role Guard & Automatic Mutation Audit Logger (Fixes P0-1)
+ * Platform (RMS) authentication: separate secret + audience, live revocation, session restrictions,
+ * CSRF guard for cookie sessions, and an automatic audit record of every platform mutation.
  */
 export const requireSuperAdmin = async (
   req: Request,
@@ -83,6 +97,8 @@ export const requireSuperAdmin = async (
   next: NextFunction
 ) => {
   try {
+    const authHeader = req.headers.authorization;
+    const viaBearer = !!authHeader && authHeader.startsWith("Bearer ");
     const token = extractBearerOrCookieToken(req, "superadmin_token");
     if (!token) {
       return res.status(401).json({
@@ -91,31 +107,53 @@ export const requireSuperAdmin = async (
       });
     }
 
-    let decoded: any;
+    let principal;
     try {
-      decoded = jwt.verify(token, container.config.auth.accessSecret);
-    } catch {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid or expired SuperAdmin token",
-      });
+      principal = await container.platformAuth.verifyToken(token);
+    } catch (err) {
+      const e = err as PlatformAuthError;
+      return res.status(e.status || 401).json({ success: false, message: e.message || "Invalid platform session" });
     }
 
-    if (decoded.role !== "superadmin") {
-      return res.status(403).json({
-        success: false,
-        message: "Forbidden: SuperAdmin role required",
-      });
+    const mutating = ["POST", "PUT", "PATCH", "DELETE"].includes(req.method);
+    if (mutating && !viaBearer && req.headers[CSRF_HEADER] !== "1") {
+      return res.status(403).json({ success: false, message: "Missing CSRF header", code: "CSRF" });
+    }
+    // Defense in depth: in production, browser calls carrying the platform cookie must come from an
+    // explicitly allow-listed console origin (tenant subdomains are not trusted for platform APIs).
+    const origin = req.headers.origin;
+    if (
+      !viaBearer &&
+      origin &&
+      container.config.app.nodeEnv === "production" &&
+      !container.config.tenancy.corsAllowedOrigins.includes(origin)
+    ) {
+      return res.status(403).json({ success: false, message: "Origin not allowed for the platform console" });
+    }
+
+    if (principal.restricted) {
+      const allowed = RESTRICTED_ALLOWED[principal.restricted].some((r) => r.test(req.path));
+      if (!allowed) {
+        return res.status(403).json({
+          success: false,
+          code: principal.restricted === "password_change" ? "PASSWORD_CHANGE_REQUIRED" : "MFA_ENROLLMENT_REQUIRED",
+          message:
+            principal.restricted === "password_change"
+              ? "You must change your password before continuing"
+              : "Multi-factor authentication must be set up before continuing",
+        });
+      }
     }
 
     req.superAdmin = {
-      id: String(decoded.id),
-      email: String(decoded.email || "superadmin"),
-      role: "superadmin",
+      id: principal.id,
+      email: principal.email,
+      role: principal.role,
+      restricted: principal.restricted,
     };
 
     // Automatically record platform audit log on mutating requests
-    if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
+    if (mutating) {
       await container.audit.record({
         actorUserId: req.superAdmin.id,
         action: `superadmin.${req.method.toLowerCase()}.${req.path}`,
@@ -125,6 +163,7 @@ export const requireSuperAdmin = async (
         metadata: {
           method: req.method,
           path: req.originalUrl,
+          role: principal.role,
         },
       });
     }
@@ -133,6 +172,24 @@ export const requireSuperAdmin = async (
   } catch (err) {
     next(err);
   }
+};
+
+/** Platform RBAC: the signed-in platform staff member's role must hold every listed permission. */
+export const requirePlatformPermission = (...perms: PlatformPermission[]) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.superAdmin) {
+      return res.status(401).json({ success: false, message: "SuperAdmin authentication required" });
+    }
+    for (const p of perms) {
+      if (!container.platformAuth.hasPermission(req.superAdmin.role, p)) {
+        return res.status(403).json({
+          success: false,
+          message: `Forbidden: platform role '${req.superAdmin.role}' lacks '${p}'`,
+        });
+      }
+    }
+    next();
+  };
 };
 
 /**
@@ -167,6 +224,18 @@ export const authenticate = (
       activeTenantId
     );
     req.user = claims;
+    // Impersonation sessions are read-only unless explicitly issued in write mode.
+    if (
+      claims.impersonatedBy &&
+      claims.impersonationMode !== "write" &&
+      !["GET", "HEAD", "OPTIONS"].includes(req.method)
+    ) {
+      return res.status(403).json({
+        success: false,
+        code: "IMPERSONATION_READ_ONLY",
+        message: "This is a read-only support session. Changes are not allowed.",
+      });
+    }
     next();
   } catch (err: any) {
     const isCrossTenant = String(err.message || "").includes("Cross-tenant");

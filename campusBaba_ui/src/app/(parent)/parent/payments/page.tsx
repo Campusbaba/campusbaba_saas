@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Payment } from "@/types/viewModels";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
+import { FeeInvoicesCard } from "@/components/fees/FeeInvoicesCard";
 
 export default function ParentPaymentsPage() {
     const { t } = useTranslation();
@@ -47,7 +48,7 @@ export default function ParentPaymentsPage() {
     return (
         <>
             <Header title={t("parentPortal.payments.title")} />
-            <main className="p-5 space-y-4">
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6 animate-in-page">
                 {children.length > 1 && (
                     <div className="flex items-center gap-2">
                         <span className="text-sm text-muted-foreground">{t("parentPortal.payments.child")}</span>
@@ -61,6 +62,7 @@ export default function ParentPaymentsPage() {
                         </Select>
                     </div>
                 )}
+                <FeeInvoicesCard studentId={selectedStudentId} />
                 <h2 className="text-base font-semibold text-foreground">
                     {t("parentPortal.payments.paymentHistory")}{selectedStudent ? ` — ${selectedStudent.firstName} ${selectedStudent.lastName}` : ""}
                 </h2>

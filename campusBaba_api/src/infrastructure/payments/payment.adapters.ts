@@ -7,10 +7,13 @@ import {
 } from "../../ports/PaymentGatewayPort";
 
 /**
- * Shared Base for Bangladesh Payment Gateways
- * (Manual Send-Money TrxID, SSLCommerz, bKash, Nagad, aamarPay)
+ * Simulated gateway: HMAC-signed callbacks with in-process transaction state.
+ * Used for the `manual` (accountant-verified TrxID) flow and, outside production only,
+ * as a stand-in for gateways whose merchant credentials are not configured.
+ * Real gateways: BkashTokenizedGatewayAdapter, SslCommerzGatewayAdapter (./gateways.ts).
  */
 export class BangladeshiPaymentGatewayAdapter implements PaymentGatewayPort {
+  readonly simulated = true;
   readonly gatewayCode: string;
   private readonly signingSecret: string;
   private readonly baseUrl: string;

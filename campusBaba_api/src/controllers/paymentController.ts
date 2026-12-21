@@ -8,12 +8,34 @@ import {
   getPaginationParams,
   createPaginationResult,
 } from "../utils/pagination";
+import { resolveScope, assertStudentAccess, assertStaff, AccessScope } from "../middlewares/accessScope";
+import { auditTenant, hasPermission, refId } from "./controllerContext";
+import { PERMISSIONS } from "../domain/rbac/Permissions";
+
+/** Non-staff callers (students/guardians) only see payments of their own students. */
+function scopePaymentFilter(scope: AccessScope, filter: Record<string, any>): Record<string, any> {
+  if (scope.all) return filter;
+  const allowed = Array.from(scope.studentIds);
+  if (filter.studentId) {
+    return { ...filter, studentId: allowed.includes(String(filter.studentId)) ? filter.studentId : "__none__" };
+  }
+  return { ...filter, studentId: { $in: allowed } };
+}
+
+/** Payment fields that money-moving edits touch: these are audited with before/after values. */
+const AUDITED_PAYMENT_FIELDS = ["amount", "paymentStatus", "discount", "waiver", "paidDate", "dueDate", "paymentMethod"];
 
 export const createPayment = asyncHandler(
   async (req: Request, res: Response) => {
     const seq = await nextSequence("payment");
     const paymentId = `PAY-${String(seq).padStart(4, "0")}`;
-    const payment = await Payment.create({ ...req.body, paymentId });
+    const payment = await Payment.create({ ...req.body, paymentId, createdBy: req.user?.id });
+    await auditTenant(req, "payment.created", "Payment", String(payment._id || payment.id), {
+      paymentId,
+      studentId: refId(payment.studentId),
+      amount: payment.amount,
+      paymentStatus: payment.paymentStatus,
+    });
 
     res.status(201).json({
       success: true,
@@ -37,7 +59,8 @@ export const getAllPayments = asyncHandler(
       endDate,
     } = req.query;
 
-    const filter: any = {};
+    const scope = resolveScope(req);
+    let filter: any = {};
     if (studentId) filter.studentId = studentId;
     if (courseId) filter.courseId = courseId;
     if (paymentStatus) filter.paymentStatus = paymentStatus;
@@ -49,6 +72,8 @@ export const getAllPayments = asyncHandler(
       if (startDate) filter.dueDate.$gte = new Date(startDate as string);
       if (endDate) filter.dueDate.$lte = new Date(endDate as string);
     }
+    if (req.query.includeVoided !== "true") filter.voided = { $ne: true };
+    filter = scopePaymentFilter(scope, filter);
 
     const skip = (page - 1) * limit;
     const sortOptions: any = { [sortBy]: sortOrder === "asc" ? 1 : -1 };
@@ -85,6 +110,7 @@ export const getPaymentById = asyncHandler(
     if (!payment) {
       throw new AppError(404, "Payment not found");
     }
+    assertStudentAccess(resolveScope(req), refId(payment.studentId));
 
     res.status(200).json({
       success: true,
@@ -95,18 +121,38 @@ export const getPaymentById = asyncHandler(
 
 export const updatePayment = asyncHandler(
   async (req: Request, res: Response) => {
-    const payment = await Payment.findByIdAndUpdate(req.params.id, req.body, {
+    const existing = await Payment.findById(req.params.id);
+    if (!existing) {
+      throw new AppError(404, "Payment not found");
+    }
+    if (existing.voided) throw new AppError(409, "This payment has been voided and can no longer be edited");
+    const patch: any = { ...req.body };
+    for (const k of ["paymentId", "voided", "voidedAt", "voidedBy", "voidReason", "_id", "id"]) delete patch[k];
+    if (
+      (patch.discount !== undefined || patch.waiver !== undefined) &&
+      !hasPermission(req, PERMISSIONS.FEES_WAIVE)
+    ) {
+      throw new AppError(403, "Granting discounts or waivers requires the fees.waive permission");
+    }
+    const payment = await Payment.findByIdAndUpdate(req.params.id, { ...patch, modifiedBy: req.user?.id }, {
       new: true,
       runValidators: true,
     });
+    if (!payment) throw new AppError(404, "Payment not found");
 
-    if (!payment) {
-      throw new AppError(404, "Payment not found");
+    const changes: Record<string, { from: unknown; to: unknown }> = {};
+    for (const k of AUDITED_PAYMENT_FIELDS) {
+      if (patch[k] !== undefined && String(patch[k]) !== String((existing as any)[k])) {
+        changes[k] = { from: (existing as any)[k] ?? null, to: patch[k] };
+      }
+    }
+    if (Object.keys(changes).length) {
+      await auditTenant(req, "payment.updated", "Payment", req.params.id, { changes });
     }
 
     // Auto-activate student when an admin marks the payment as paid
     if (req.body.paymentStatus === "paid") {
-      await Student.findByIdAndUpdate(payment.studentId, { status: "active" });
+      await Student.findByIdAndUpdate(refId(payment.studentId), { status: "active" });
     }
 
     res.status(200).json({
@@ -119,24 +165,44 @@ export const updatePayment = asyncHandler(
 
 export const deletePayment = asyncHandler(
   async (req: Request, res: Response) => {
-    const payment = await Payment.findByIdAndDelete(req.params.id);
-
+    // Financial records are never hard-deleted: DELETE voids the payment and keeps it for the audit trail.
+    const payment = await Payment.findById(req.params.id);
     if (!payment) {
       throw new AppError(404, "Payment not found");
     }
+    if (!hasPermission(req, PERMISSIONS.FEES_VOID)) {
+      throw new AppError(403, "Voiding a payment requires the fees.void permission");
+    }
+    if (payment.voided) throw new AppError(409, "Payment is already voided");
+    const reason = String(req.body?.reason || req.query.reason || "").slice(0, 500);
+    await Payment.findByIdAndUpdate(req.params.id, {
+      voided: true,
+      voidedAt: new Date(),
+      voidedBy: req.user?.id,
+      voidReason: reason || null,
+      previousStatus: payment.paymentStatus,
+      paymentStatus: "cancelled",
+    });
+    await auditTenant(req, "payment.voided", "Payment", req.params.id, {
+      paymentId: payment.paymentId,
+      amount: payment.amount,
+      previousStatus: payment.paymentStatus,
+      reason,
+    });
 
     res.status(200).json({
       success: true,
-      message: "Payment deleted successfully",
+      message: "Payment voided successfully",
     });
   },
 );
 
 export const getPaymentStats = asyncHandler(
   async (req: Request, res: Response) => {
+    assertStaff(resolveScope(req));
     const { academicYear, semester } = req.query;
 
-    const filter: any = {};
+    const filter: any = { voided: { $ne: true } };
     if (academicYear) filter.academicYear = academicYear;
     if (semester) filter.semester = semester;
 
@@ -185,13 +251,14 @@ export const getPaymentStats = asyncHandler(
 export const getStudentPayments = asyncHandler(
   async (req: Request, res: Response) => {
     const { studentId } = req.params;
+    assertStudentAccess(resolveScope(req), studentId);
 
-    const payments = await Payment.find({ studentId })
+    const payments = await Payment.find({ studentId, voided: { $ne: true } })
       .populate("courseId", "name code")
       .sort("-dueDate");
 
     const summary = await Payment.aggregate([
-      { $match: { studentId } },
+      { $match: { studentId, voided: { $ne: true } } },
       {
         $group: {
           _id: "$paymentStatus",
@@ -218,10 +285,11 @@ export const getStudentPayments = asyncHandler(
  */
 export const getEnrolledStudents = asyncHandler(
   async (req: Request, res: Response) => {
+    assertStaff(resolveScope(req));
     const { page, limit } = getPaginationParams(req.query);
     const { paymentStatus, courseId, academicYear, semester } = req.query;
 
-    const match: any = {};
+    const match: any = { voided: { $ne: true } };
     if (paymentStatus) match.paymentStatus = paymentStatus;
     if (courseId) match.courseId = String(courseId);
     if (academicYear) match.academicYear = academicYear;
@@ -310,8 +378,11 @@ export const activateStudent = asyncHandler(
       );
     }
 
+    await auditTenant(req, "student.activated", "Student", refId(payment.studentId), {
+      paymentId: payment.paymentId,
+    });
     const student = await Student.findByIdAndUpdate(
-      payment.studentId,
+      refId(payment.studentId),
       { status: "active" },
       { new: true },
     ).select("studentId firstName lastName email status");
