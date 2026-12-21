@@ -1,4 +1,4 @@
-import express, { Application } from "express";
+import express, { Application, RequestHandler } from "express";
 import cors from "cors";
 import morgan from "morgan";
 import helmet from "helmet";
@@ -60,7 +60,7 @@ app.use(
 );
 
 // Compression middleware
-app.use(compression());
+app.use(compression() as unknown as RequestHandler);
 
 // Body parsing middleware
 app.use(express.json({ limit: "10mb" }));
