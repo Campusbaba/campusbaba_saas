@@ -6,7 +6,7 @@ import { ArrowRight, BookOpen, Check, ClipboardCheck, LayoutGrid, MessageSquare,
 import { buttonClass } from "@/components/ui/Button";
 import { Magnetic, staggerChild, staggerParent } from "@/components/ui/motion";
 import { formatNum, useLang } from "@/lib/i18n";
-import { APP_URL } from "@/lib/plans";
+import { APP_URL, DEMO_URL } from "@/lib/plans";
 import { BrandIcon } from "@/components/ui/Logo";
 
 const WORDS = {
@@ -113,11 +113,11 @@ export function Hero({ trialDays }: { trialDays: number }) {
                 <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
               </a>
             </Magnetic>
-            <a href="#features" className={buttonClass("outline", "lg")}>
+            <a href={DEMO_URL} target="_blank" rel="noopener noreferrer" className={buttonClass("outline", "lg")}>
               <span className="grid h-[26px] w-[26px] place-items-center rounded-full bg-tint text-brand">
                 <Play size={11} fill="currentColor" />
               </span>
-              {t("See how it works", "কীভাবে কাজ করে দেখুন")}
+              {t("Try live demo", "লাইভ ডেমো দেখুন")}
             </a>
           </motion.div>
 
@@ -211,10 +211,15 @@ function DashboardMock() {
           <span className="h-2.5 w-2.5 rounded-full bg-[#ff6b6b]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#ffc947]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#4ade80]" />
-          <div className="ml-3 flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-white px-2 py-1 text-[11.5px] text-muted">
+          <a
+            href={DEMO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ml-3 flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-white px-2 py-1 text-[11.5px] text-muted transition-colors hover:border-brand hover:text-brand"
+          >
             <BrandIcon size={14} className="flex-none rounded-[4px]" />
-            <span className="truncate">yourschool.campusbaba.com/admin/dashboard</span>
-          </div>
+            <span className="truncate">demo.campusbaba.com/admin/dashboard</span>
+          </a>
         </div>
         <div className="grid min-h-[380px] sm:grid-cols-[132px_1fr]">
           <aside className="hidden flex-col gap-0.5 border-r border-line p-2.5 sm:flex">

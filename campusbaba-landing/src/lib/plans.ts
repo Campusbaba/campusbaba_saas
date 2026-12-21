@@ -137,3 +137,4 @@ export async function getPlans(): Promise<PlansPayload> {
 }
 
 export const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://demo.campusbaba.com";
+export const DEMO_URL = "https://demo.campusbaba.com/login";

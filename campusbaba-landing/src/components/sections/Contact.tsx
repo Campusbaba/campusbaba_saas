@@ -3,11 +3,11 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import clsx from "clsx";
-import { ArrowRight, Check, Loader2 } from "lucide-react";
+import { ArrowRight, Check, Loader2, Play } from "lucide-react";
 import { buttonClass } from "@/components/ui/Button";
 import { Magnetic, Reveal } from "@/components/ui/motion";
 import { formatNum, useLang } from "@/lib/i18n";
-import { APP_URL } from "@/lib/plans";
+import { APP_URL, DEMO_URL } from "@/lib/plans";
 import { BrandIcon } from "@/components/ui/Logo";
 
 const BD_MOBILE = /^(?:\+?88)?01[3-9]\d{8}$/;
@@ -69,11 +69,22 @@ export function Contact({ trialDays }: { trialDays: number }) {
                   `এখনই ${formatNum(trialDays, "bn")} দিনের ফ্রি ট্রায়াল শুরু করুন, অথবা নম্বর দিন, আমরা কল করে দেখিয়ে দেব।`,
                 )}
               </p>
-              <Magnetic>
-                <a href={`${APP_URL}/onboarding`} className={buttonClass("sun", "lg")}>
-                  {t("Start free trial", "ফ্রি ট্রায়াল শুরু করুন")} <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
+              <div className="flex flex-wrap items-center gap-3.5">
+                <Magnetic>
+                  <a href={`${APP_URL}/onboarding`} className={buttonClass("sun", "lg")}>
+                    {t("Start free trial", "ফ্রি ট্রায়াল শুরু করুন")} <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
+                  </a>
+                </Magnetic>
+                <a
+                  href={DEMO_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonClass("outline", "lg", "border-white/25 bg-white/10 text-white hover:border-sun hover:bg-white/15 hover:text-sun")}
+                >
+                  <Play size={14} fill="currentColor" />
+                  {t("Try live demo", "লাইভ ডেমো দেখুন")}
                 </a>
-              </Magnetic>
+              </div>
             </div>
 
             <form onSubmit={onSubmit} noValidate className="relative grid gap-3.5 rounded-3xl border border-white/10 bg-white/[0.06] p-6 backdrop-blur-md md:p-7">

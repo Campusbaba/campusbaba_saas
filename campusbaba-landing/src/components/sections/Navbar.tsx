@@ -7,7 +7,7 @@ import { Logo } from "@/components/ui/Logo";
 import { buttonClass } from "@/components/ui/Button";
 import { Magnetic } from "@/components/ui/motion";
 import { useLang } from "@/lib/i18n";
-import { APP_URL } from "@/lib/plans";
+import { APP_URL, DEMO_URL } from "@/lib/plans";
 
 const SECTION_IDS = ["#features", "#apps", "#institutions", "#pricing", "#faq"];
 
@@ -85,6 +85,9 @@ export function Navbar() {
           </div>
           {/* wrapper owns the responsive display, so it can't clash with the buttons' own inline-flex */}
           <div className="hidden items-center gap-2.5 md:flex">
+            <a href={DEMO_URL} target="_blank" rel="noopener noreferrer" className={buttonClass("outline")}>
+              {t("Live demo", "লাইভ ডেমো")}
+            </a>
             <a href={`${APP_URL}/login`} className={buttonClass("ghost")}>
               {t("Sign in", "লগইন")}
             </a>
@@ -128,6 +131,7 @@ export function Navbar() {
                 </motion.a>
               ))}
               <div className="mt-2 grid grid-cols-2 gap-2 pb-3">
+                <a href={DEMO_URL} target="_blank" rel="noopener noreferrer" className={buttonClass("outline", "md", "col-span-2")}>{t("Try live demo", "লাইভ ডেমো দেখুন")}</a>
                 <a href={`${APP_URL}/login`} className={buttonClass("outline")}>{t("Sign in", "লগইন")}</a>
                 <a href={`${APP_URL}/onboarding`} className={buttonClass("primary")}>{t("Start free", "ফ্রি শুরু করুন")}</a>
               </div>

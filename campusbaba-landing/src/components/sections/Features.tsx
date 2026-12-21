@@ -3,9 +3,11 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import clsx from "clsx";
-import { Check, ClipboardCheck, MessageSquare, PenLine, Table2, UserPlus, Wallet } from "lucide-react";
+import { ArrowRight, Check, ClipboardCheck, MessageSquare, PenLine, Play, Table2, UserPlus, Wallet } from "lucide-react";
+import { buttonClass } from "@/components/ui/Button";
 import { SectionHeading, Reveal } from "@/components/ui/motion";
 import { formatNum, useLang } from "@/lib/i18n";
+import { DEMO_URL } from "@/lib/plans";
 import { Avatar } from "./Hero";
 
 type Key = "attendance" | "fees" | "exams" | "sms" | "routine" | "admission";
@@ -127,6 +129,15 @@ export function Features() {
                     </motion.li>
                   ))}
                 </ul>
+                <div className="mt-7">
+                  <a href={DEMO_URL} target="_blank" rel="noopener noreferrer" className={buttonClass("outline")}>
+                    <span className="grid h-6 w-6 place-items-center rounded-full bg-tint text-brand">
+                      <Play size={10} fill="currentColor" />
+                    </span>
+                    {t("Try live demo", "লাইভ ডেমো দেখুন")}
+                    <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+                  </a>
+                </div>
               </motion.div>
             </AnimatePresence>
 

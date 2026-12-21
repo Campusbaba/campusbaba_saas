@@ -6,13 +6,13 @@ import { ArrowUp, MessageCircle } from "lucide-react";
 import { useLenis } from "lenis/react";
 import { BrandIcon, Logo } from "@/components/ui/Logo";
 import { useLang } from "@/lib/i18n";
-import { APP_URL } from "@/lib/plans";
+import { APP_URL, DEMO_URL } from "@/lib/plans";
 
 export function Footer() {
   const { t } = useLang();
   const cols: [string, [string, string][]][] = [
     [t("Product", "প্রোডাক্ট"), [[t("Features", "ফিচার"), "#features"], [t("Apps", "অ্যাপ"), "#apps"], [t("Pricing", "মূল্য"), "#pricing"], [t("FAQ", "প্রশ্নোত্তর"), "#faq"]]],
-    [t("Get started", "শুরু করুন"), [[t("Start free trial", "ফ্রি ট্রায়াল"), `${APP_URL}/onboarding`], [t("Sign in", "লগইন"), `${APP_URL}/login`], [t("Online admission", "অনলাইন ভর্তি"), `${APP_URL}/admission`], [t("Request a callback", "কলব্যাক"), "#contact"]]],
+    [t("Get started", "শুরু করুন"), [[t("Try live demo", "লাইভ ডেমো"), DEMO_URL], [t("Start free trial", "ফ্রি ট্রায়াল"), `${APP_URL}/onboarding`], [t("Sign in", "লগইন"), `${APP_URL}/login`], [t("Online admission", "অনলাইন ভর্তি"), `${APP_URL}/admission`], [t("Request a callback", "কলব্যাক"), "#contact"]]],
     [t("Who it's for", "কাদের জন্য"), [[t("Schools", "স্কুল"), "#institutions"], [t("Colleges", "কলেজ"), "#institutions"], [t("Madrasas", "মাদ্রাসা"), "#institutions"], [t("Coaching centers", "কোচিং সেন্টার"), "#institutions"]]],
   ];
   return (
