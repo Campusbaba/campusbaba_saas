@@ -12,11 +12,23 @@ declare global {
   }
 }
 
+const SHARED_PLATFORM_HOST_SUFFIXES = [
+  ".onrender.com",
+  ".vercel.app",
+  ".railway.app",
+  ".fly.dev",
+  ".herokuapp.com",
+  ".netlify.app",
+  ".pages.dev",
+];
+
 /**
  * Extracts subdomain slug from HTTP Host / hostname.
  * Supports:
  * - <slug>.campusbaba.com -> <slug>
  * - <slug>.localhost -> <slug>
+ * Shared PaaS API hosts (e.g. campusbaba-saas.onrender.com) are NOT tenant
+ * subdomains and return null so `host_or_header` mode can use `x-tenant-id`.
  */
 export function extractHostSubdomain(
   hostHeaderOrHostname: string,
@@ -28,7 +40,9 @@ export function extractHostSubdomain(
   if (
     cleanHost === "localhost" ||
     cleanHost === "127.0.0.1" ||
-    cleanHost === baseDomain
+    /^\d+\.\d+\.\d+\.\d+$/.test(cleanHost) ||
+    cleanHost === baseDomain ||
+    SHARED_PLATFORM_HOST_SUFFIXES.some((suffix) => cleanHost.endsWith(suffix))
   ) {
     return null;
   }
