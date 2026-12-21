@@ -20,6 +20,7 @@ export interface PersistenceConfig {
   ssl: boolean;
   pgliteDataDir: string;
   rlsRole: string;
+  allowMissingRlsRole?: boolean;
 }
 
 /**
@@ -57,7 +58,11 @@ class LazyPersistenceAdapter implements PersistencePort {
         c.adminUrl && c.adminUrl !== c.url
           ? new PgPoolSqlClient(new Pool({ connectionString: c.adminUrl, max: 2, ssl, connectionTimeoutMillis: 10000 }))
           : undefined;
-      this.inner = new PostgresPersistenceAdapter(sql, { rlsRole: c.rlsRole, migrationSql: adminSql });
+      this.inner = new PostgresPersistenceAdapter(sql, {
+        rlsRole: c.rlsRole,
+        migrationSql: adminSql,
+        allowMissingRlsRole: c.allowMissingRlsRole,
+      });
     }
     await this.inner.init();
   }

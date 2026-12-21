@@ -13,9 +13,10 @@ const startServer = async () => {
     defineTenantJobs(config.jobs.enabled);
     registerScheduledJobs(container);
 
-    const server = app.listen(PORT, () => {
-      console.log(`🚀 Server is running on port ${PORT}`);
-      console.log(`📝 Environment: ${config.app.nodeEnv}`);
+    const server = app.listen(PORT, "0.0.0.0", () => {
+      const rssMb = Math.round(process.memoryUsage().rss / 1024 / 1024);
+      console.log(`🚀 Server is running on port ${PORT} (rss=${rssMb}MB)`);
+      console.log(`📝 Environment: ${config.app.nodeEnv} | DB: ${config.database.driver}`);
       console.log(`🔗 API: http://localhost:${PORT}/api/v1`);
       console.log(`💚 Health: http://localhost:${PORT}/health`);
     });

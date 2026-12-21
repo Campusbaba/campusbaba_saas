@@ -40,10 +40,11 @@ export function toJsonValue(value: unknown): unknown {
  */
 export class PostgresPersistenceAdapter implements PersistencePort {
   readonly driverName: string;
+  private useRlsRole = true;
 
   constructor(
     private readonly sql: SqlClient,
-    private readonly opts: { rlsRole: string; migrationSql?: SqlClient }
+    private readonly opts: { rlsRole: string; migrationSql?: SqlClient; allowMissingRlsRole?: boolean }
   ) {
     this.driverName = sql.kind;
     if (!/^[a-z_][a-z0-9_]{0,62}$/.test(opts.rlsRole)) {
@@ -70,11 +71,27 @@ export class PostgresPersistenceAdapter implements PersistencePort {
         await tx.query("INSERT INTO schema_migrations(version) VALUES ($1)", [m.version]);
       });
     }
+    const roleCheck = await this.sql.query<{ ok: number }>(
+      "SELECT 1 AS ok FROM pg_roles WHERE rolname = $1",
+      [this.opts.rlsRole]
+    );
+    if (roleCheck.rows.length === 0) {
+      if (this.opts.allowMissingRlsRole) {
+        this.useRlsRole = false;
+        console.warn(
+          `⚠️  PostgreSQL role '${this.opts.rlsRole}' not found (managed DB without CREATEROLE); proceeding with session role + app.current_tenant RLS context.`
+        );
+      } else {
+        throw new Error(`Required PostgreSQL RLS role '${this.opts.rlsRole}' does not exist`);
+      }
+    }
   }
 
   private async asTenant<T>(tenantId: string, fn: (tx: SqlTx) => Promise<T>): Promise<T> {
     return this.sql.transaction(async (tx) => {
-      await tx.query(`SET LOCAL ROLE ${this.opts.rlsRole}`);
+      if (this.useRlsRole) {
+        await tx.query(`SET LOCAL ROLE ${this.opts.rlsRole}`);
+      }
       await tx.query("SELECT set_config('app.current_tenant', $1, true)", [tenantId]);
       return fn(tx);
     });

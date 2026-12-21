@@ -8,6 +8,7 @@ export interface AppConfig {
     readonly port: number;
     readonly baseDomain: string;
     readonly logLevel: ParsedEnv["LOG_LEVEL"];
+    readonly isRender: boolean;
   };
   readonly tenancy: {
     readonly reservedSubdomains: ReadonlySet<string>;
@@ -22,6 +23,7 @@ export interface AppConfig {
     readonly ssl: boolean;
     readonly pgliteDataDir: string;
     readonly rlsRole: string;
+    readonly allowMissingRlsRole: boolean;
   };
   readonly publicUrls: {
     readonly api: string;
@@ -109,6 +111,24 @@ export function buildConfig(parsed: ParsedEnv = env): AppConfig {
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
 
+  const isRender = Boolean(process.env.RENDER);
+  const hasExternalPostgresUrl =
+    Boolean(process.env.DATABASE_URL) &&
+    !parsed.DATABASE_URL.includes("localhost") &&
+    !parsed.DATABASE_URL.includes("127.0.0.1");
+
+  const resolvedDbDriver: "memory" | "pglite" | "postgres" =
+    parsed.DB_DRIVER ||
+    (parsed.NODE_ENV === "production" || parsed.NODE_ENV === "staging"
+      ? "postgres"
+      : parsed.NODE_ENV === "test"
+        ? "memory"
+        : isRender
+          ? hasExternalPostgresUrl
+            ? "postgres"
+            : "memory"
+          : "pglite");
+
   return Object.freeze({
     env: parsed,
     app: Object.freeze({
@@ -117,6 +137,7 @@ export function buildConfig(parsed: ParsedEnv = env): AppConfig {
       port: parseInt(parsed.PORT, 10) || 5001,
       baseDomain: parsed.APP_BASE_DOMAIN.toLowerCase(),
       logLevel: parsed.LOG_LEVEL,
+      isRender,
     }),
     tenancy: Object.freeze({
       reservedSubdomains: reserved,
@@ -124,19 +145,14 @@ export function buildConfig(parsed: ParsedEnv = env): AppConfig {
       corsAllowedOrigins: Object.freeze(corsOrigins),
     }),
     database: Object.freeze({
-      driver:
-        parsed.DB_DRIVER ||
-        (parsed.NODE_ENV === "production" || parsed.NODE_ENV === "staging"
-          ? "postgres"
-          : parsed.NODE_ENV === "test"
-            ? "memory"
-            : "pglite"),
+      driver: resolvedDbDriver,
       url: parsed.DATABASE_URL,
       adminUrl: parsed.DATABASE_ADMIN_URL,
       poolMax: parsed.DB_POOL_MAX,
-      ssl: parsed.DB_SSL === "true",
+      ssl: parsed.DB_SSL === "true" || (isRender && hasExternalPostgresUrl && !process.env.DB_SSL),
       pgliteDataDir: parsed.PGLITE_DATA_DIR,
       rlsRole: parsed.DB_RLS_ROLE,
+      allowMissingRlsRole: parsed.NODE_ENV !== "production",
     }),
     publicUrls: Object.freeze({
       api: parsed.API_PUBLIC_URL.replace(/\/$/, ""),
