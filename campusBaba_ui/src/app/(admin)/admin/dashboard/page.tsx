@@ -42,7 +42,7 @@ const STAGE_LABEL: Record<string, string> = { new: "New enquiries", contacted: "
 export default function AdminDashboard() {
   const hydrated = useHydrated();
   const { user } = useAuth();
-  const { data, isLoading, isError, refetch } = useOverviewAnalytics();
+  const { data, isLoading, isError, error, refetch } = useOverviewAnalytics();
   const schedule = useApi<ScheduleRaw[]>("/dashboard/todays-schedule");
   const [registerOpen, setRegisterOpen] = useState(false);
 
@@ -93,7 +93,13 @@ export default function AdminDashboard() {
 
         {isError && (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger">
-            <span className="flex items-center gap-2"><CircleAlert className="size-4" /> Could not load the dashboard figures.</span>
+            <span className="flex items-center gap-2">
+              <CircleAlert className="size-4 shrink-0" />
+              <span>
+                Could not load the dashboard figures.
+                {error instanceof Error && error.message ? ` (${error.message})` : ""}
+              </span>
+            </span>
             <Button size="sm" variant="outline" onClick={() => refetch()}>Retry</Button>
           </div>
         )}

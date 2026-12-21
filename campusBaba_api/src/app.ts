@@ -6,6 +6,7 @@ import compression from "compression";
 import router from "./routes";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 import { config } from "./config";
+import { matchesOriginAllowlist } from "./config/originMatcher";
 import { container } from "./composition/container";
 import { durableResponse, sanitizeJsonResponses } from "./middlewares/durability";
 
@@ -26,7 +27,7 @@ export function isAllowedCorsOrigin(
   explicitAllowlist = config.tenancy.corsAllowedOrigins
 ): boolean {
   if (!origin) return true; // Same-origin or server-to-server requests
-  if (explicitAllowlist.includes(origin)) return true;
+  if (matchesOriginAllowlist(origin, explicitAllowlist)) return true;
 
   try {
     const url = new URL(origin);

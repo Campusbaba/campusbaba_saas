@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { container } from "../composition/container";
+import { matchesOriginAllowlist } from "../config/originMatcher";
 import { PermissionCode } from "../domain/rbac/Permissions";
 import { PlatformPermission, PlatformRole } from "../domain/rbac/PlatformPermissions";
 import { PlatformAuthError, PlatformSessionRestriction } from "../application/services/PlatformAuthService";
@@ -126,7 +127,7 @@ export const requireSuperAdmin = async (
       !viaBearer &&
       origin &&
       container.config.app.nodeEnv === "production" &&
-      !container.config.tenancy.corsAllowedOrigins.includes(origin)
+      !matchesOriginAllowlist(origin, container.config.tenancy.corsAllowedOrigins)
     ) {
       return res.status(403).json({ success: false, message: "Origin not allowed for the platform console" });
     }
