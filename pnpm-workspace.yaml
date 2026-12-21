@@ -3,3 +3,4 @@ packages:
   - "campusBaba_api"
   - "campusBaba_ui"
   - "campusbaba-rms"
+  - "campusbaba-landing"

@@ -31,8 +31,9 @@ yarn-error.log*
 .pnpm-debug.log*
 .npm-cache*
 
-# env files (can opt-in for committing if needed)
+# env files (keep .env.example tracked; ignore all real env files)
 .env*
+!.env.example
 .env.local
 
 # vercel

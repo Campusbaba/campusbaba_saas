@@ -18,6 +18,7 @@ const hind = Hind_Siliguri({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://campusbaba.com"),
   title: "CampusBaba — Run your whole institution from one screen",
   description:
     "The all-in-one management platform for schools, colleges, madrasas and coaching centers in Bangladesh. Attendance, fees with bKash & Nagad, exams, results, SMS and more.",

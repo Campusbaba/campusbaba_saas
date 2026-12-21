@@ -2,7 +2,7 @@
   "name": "campusbaba-monorepo",
   "version": "2.0.0",
   "private": true,
-  "packageManager": "pnpm@9.15.4",
+  "packageManager": "pnpm@10.34.10",
   "scripts": {
     "build": "pnpm --filter @campusbaba/shared build && pnpm --filter schooler_api build",
     "test": "pnpm --filter schooler_api test",

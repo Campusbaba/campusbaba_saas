@@ -3,7 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["NEXT_PUBLIC_*", "NEXTAUTH_URL", "NEXTAUTH_SECRET"],
+      "env": ["NEXT_PUBLIC_*", "NEXTAUTH_URL", "NEXTAUTH_SECRET", "CAMPUSBABA_API_URL"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "lint": {

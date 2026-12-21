@@ -7,5 +7,8 @@ coverage/
 .vscode/
 .idea/
 .env*
+!.env.example
 .env.local
+.data/
+.storage/
 .npm-cache*

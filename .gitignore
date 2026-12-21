@@ -1,7 +1,12 @@
 # Dependencies
 node_modules/
 .pnp
-.pnp.js
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
 
 # Build outputs
 dist/
@@ -9,28 +14,32 @@ build/
 .next/
 out/
 .turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
 
 # Environment files (NEVER commit real secrets)
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-.env.*.local
+.env.*
+!.env.example
 
-# Local Storage & Logs
+# Vercel
+.vercel
+
+# Local Storage, Embedded DB & Logs
 .storage/
+.data/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+.pnpm-debug.log*
+.npm-cache*
 
-# OS / IDE
+# OS / IDE / Certs
 .DS_Store
 Thumbs.db
+*.pem
 .vscode/
 .idea/
-
-# Embedded dev database (PGlite)
-.data/
