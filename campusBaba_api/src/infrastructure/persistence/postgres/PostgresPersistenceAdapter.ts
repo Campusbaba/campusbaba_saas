@@ -107,65 +107,122 @@ export class PostgresPersistenceAdapter implements PersistencePort {
   }
 
   async writeTenantChanges(changes: TenantRowChange[]): Promise<void> {
-    const byTenant = new Map<string, TenantRowChange[]>();
+    if (changes.length === 0) return;
+    const byTenant = new Map<string, Map<string, TenantRowChange>>();
     for (const c of changes) {
-      if (!byTenant.has(c.tenantId)) byTenant.set(c.tenantId, []);
-      byTenant.get(c.tenantId)!.push(c);
+      let map = byTenant.get(c.tenantId);
+      if (!map) {
+        map = new Map();
+        byTenant.set(c.tenantId, map);
+      }
+      map.set(`${c.table}\u0000${c.id}`, c);
     }
-    for (const [tenantId, list] of byTenant) {
-      await this.asTenant(tenantId, async (tx) => {
-        for (const c of list) {
-          if (c.deleted) {
-            await tx.query(
-              "DELETE FROM tenant_records WHERE tenant_id = $1 AND table_name = $2 AND id = $3",
-              [tenantId, c.table, c.id]
-            );
-          } else {
-            await tx.query(
-              `INSERT INTO tenant_records (tenant_id, table_name, id, data, updated_at)
-               VALUES ($1, $2, $3, $4::jsonb, now())
-               ON CONFLICT (tenant_id, table_name, id)
-               DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
-              [tenantId, c.table, c.id, JSON.stringify(toJsonValue(c.data))]
-            );
-          }
-        }
-      });
+
+    const CHUNK = 200;
+    for (const [tenantId, changeMap] of byTenant) {
+      const deletes: TenantRowChange[] = [];
+      const upserts: TenantRowChange[] = [];
+      for (const c of changeMap.values()) {
+        if (c.deleted) deletes.push(c);
+        else upserts.push(c);
+      }
+
+      for (let i = 0; i < deletes.length; i += CHUNK) {
+        const batch = deletes.slice(i, i + CHUNK);
+        await this.asTenant(tenantId, async (tx) => {
+          await tx.query(
+            `DELETE FROM tenant_records AS r
+             USING UNNEST($2::text[], $3::text[]) AS d(table_name, id)
+             WHERE r.tenant_id = $1 AND r.table_name = d.table_name AND r.id = d.id`,
+            [tenantId, batch.map((c) => c.table), batch.map((c) => c.id)]
+          );
+        });
+      }
+
+      for (let i = 0; i < upserts.length; i += CHUNK) {
+        const batch = upserts.slice(i, i + CHUNK);
+        await this.asTenant(tenantId, async (tx) => {
+          await tx.query(
+            `INSERT INTO tenant_records (tenant_id, table_name, id, data, updated_at)
+             SELECT $1, u.table_name, u.id, u.data, now()
+             FROM UNNEST($2::text[], $3::text[], $4::jsonb[]) AS u(table_name, id, data)
+             ON CONFLICT (tenant_id, table_name, id)
+             DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+            [
+              tenantId,
+              batch.map((c) => c.table),
+              batch.map((c) => c.id),
+              batch.map((c) => JSON.stringify(c.data ?? null)),
+            ]
+          );
+        });
+      }
     }
   }
 
   async writePlatformChanges(changes: PlatformRecordChange[]): Promise<void> {
     if (changes.length === 0) return;
-    await this.sql.transaction(async (tx) => {
-      for (const c of changes) {
-        if (c.deleted) {
-          await tx.query("DELETE FROM platform_records WHERE collection = $1 AND id = $2", [
-            c.collection,
-            c.id,
-          ]);
-        } else {
-          await tx.query(
-            `INSERT INTO platform_records (collection, id, data, updated_at)
-             VALUES ($1, $2, $3::jsonb, now())
-             ON CONFLICT (collection, id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
-            [c.collection, c.id, JSON.stringify(toJsonValue(c.data))]
-          );
-        }
-      }
-    });
+    const deduped = new Map<string, PlatformRecordChange>();
+    for (const c of changes) deduped.set(`${c.collection}\u0000${c.id}`, c);
+
+    const deletes: PlatformRecordChange[] = [];
+    const upserts: PlatformRecordChange[] = [];
+    for (const c of deduped.values()) {
+      if (c.deleted) deletes.push(c);
+      else upserts.push(c);
+    }
+
+    const CHUNK = 200;
+    for (let i = 0; i < deletes.length; i += CHUNK) {
+      const batch = deletes.slice(i, i + CHUNK);
+      await this.sql.transaction(async (tx) => {
+        await tx.query(
+          `DELETE FROM platform_records AS r
+           USING UNNEST($1::text[], $2::text[]) AS d(collection, id)
+           WHERE r.collection = d.collection AND r.id = d.id`,
+          [batch.map((c) => c.collection), batch.map((c) => c.id)]
+        );
+      });
+    }
+
+    for (let i = 0; i < upserts.length; i += CHUNK) {
+      const batch = upserts.slice(i, i + CHUNK);
+      await this.sql.transaction(async (tx) => {
+        await tx.query(
+          `INSERT INTO platform_records (collection, id, data, updated_at)
+           SELECT u.collection, u.id, u.data, now()
+           FROM UNNEST($1::text[], $2::text[], $3::jsonb[]) AS u(collection, id, data)
+           ON CONFLICT (collection, id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+          [
+            batch.map((c) => c.collection),
+            batch.map((c) => c.id),
+            batch.map((c) => JSON.stringify(c.data ?? null)),
+          ]
+        );
+      });
+    }
   }
 
   async appendAudit(records: AuditRecordWrite[]): Promise<void> {
     if (records.length === 0) return;
-    await this.sql.transaction(async (tx) => {
-      for (const r of records) {
+    const CHUNK = 200;
+    for (let i = 0; i < records.length; i += CHUNK) {
+      const batch = records.slice(i, i + CHUNK);
+      await this.sql.transaction(async (tx) => {
         await tx.query(
           `INSERT INTO audit_events (id, tenant_id, data, created_at)
-           VALUES ($1, $2, $3::jsonb, $4) ON CONFLICT (id) DO NOTHING`,
-          [r.id, r.tenantId, JSON.stringify(toJsonValue(r.data)), r.createdAt.toISOString()]
+           SELECT u.id, u.tenant_id, u.data, u.created_at
+           FROM UNNEST($1::text[], $2::text[], $3::jsonb[], $4::timestamptz[]) AS u(id, tenant_id, data, created_at)
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            batch.map((r) => r.id),
+            batch.map((r) => r.tenantId),
+            batch.map((r) => JSON.stringify(r.data ?? null)),
+            batch.map((r) => r.createdAt.toISOString()),
+          ]
         );
-      }
-    });
+      });
+    }
   }
 
   async ping(): Promise<boolean> {

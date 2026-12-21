@@ -65,7 +65,9 @@ export class PgliteSqlClient implements SqlClient {
     // Loaded lazily so production builds never need the WASM bundle.
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { PGlite } = require("@electric-sql/pglite");
-    const db = dataDir ? new PGlite(dataDir) : new PGlite();
+    const db = dataDir
+      ? new PGlite(dataDir, { relaxedDurability: true })
+      : new PGlite({ relaxedDurability: true });
     await db.waitReady;
     return new PgliteSqlClient(db);
   }
